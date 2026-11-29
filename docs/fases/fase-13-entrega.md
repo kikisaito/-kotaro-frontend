@@ -20,7 +20,7 @@ Fase 12.
   BFF que comprueba también `getReady` de la API.
 - Etiquetado por versión (`kotaro-web:1.0.0`) y sha del commit; SBOM (Syft) publicado como artefacto del CI.
 - En el repo del backend: el servicio `platform-web` fijado a la versión, y el README principal actualizado
-  («abre `https://localhost:9443/`»).
+  («abre `https://localhost:9444/`»).
 
 ### Observabilidad
 

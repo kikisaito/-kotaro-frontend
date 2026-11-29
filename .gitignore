@@ -9,3 +9,8 @@ test-results/
 !.env.example
 *.log
 .DS_Store
+
+# Generados por Next y TypeScript (next typegen / next build los recrean)
+next-env.d.ts
+*.tsbuildinfo
+.vercel

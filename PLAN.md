@@ -30,15 +30,15 @@ tiene); inglés (solo la estructura); despliegue en la nube; notificaciones por 
 ## 2. Arquitectura
 
 ```
- Navegador ──▶ Nginx :9443 (gateway de la plataforma, ya existe; se ajusta en la fase 0)
-  cookie opaca     │  TLS, límites por IP, cabeceras, X-Forwarded-For = IP real
-                   ▼
-              Next.js :3000 (red interna "frontnet")
+ Navegador ──▶ gateway de la plataforma, server :9444 (nuevo; el de la API sigue en :9443)
+  cookie opaca     │  TLS, límites por IP, HSTS, X-Forwarded-For = IP real
+                   ▼  red interna "platformweb"
+              platform-web: Next.js :3000
                 ├─ pantallas (React)
                 └─ BFF /bff/*  ── sesión en el servidor (id → tokens), lista blanca de operationId,
                        │          relevo de SSE y de binarios, X-Forwarded-For = la IP que dio el gateway
-                       ▼
-                   platform-api:8000 (red interna; ya no se publica directamente en el gateway)
+                       ▼  red interna "platformapi" (solo web y API: el frontend no ve la BD)
+                   platform-api:8000
  El navegador nunca ve un JWT ni un refresh token.
 ```
 
@@ -50,9 +50,14 @@ tiene); inglés (solo la estructura); despliegue en la nube; notificaciones por 
   los usuarios compartirían la IP del BFF y uno bloquearía a todos. La fase 0 ajusta el gateway y la fase 1 lo prueba.
 - **Mismo origen**: sin CORS, cookies `SameSite=Strict`, y protección CSRF por cabecera propia + comprobación de
   `Origin` en cada petición que cambia algo.
-- **Cambios en el backend** que pide este plan (pequeños, en el repo `kotaro`): el gateway enruta `/` al frontend y
-  deja de publicar la API; el límite de cuerpo de 6 MB para subir contratos pasa a la ruta del BFF; el compose suma el
-  servicio `platform-web`. Se hacen en la fase 0 con su propio commit en el backend.
+- **Por qué `:9444` y no la raíz de `:9443`** (decidido en la fase 0, ADR-002): el contrato publica
+  `servers: https://localhost:9443` y las herramientas del backend (Schemathesis, `validate-lab.py`,
+  `contract-client.py`, el CI) usan la API en la raíz de `:9443`. Moverla las rompería todas. El frontend tiene su
+  propio `server` en el mismo gateway; en un despliegue real `:9443` puede dejar de publicarse, porque el único
+  cliente de la API es el BFF.
+- **Cambios en el backend** (repo `kotaro`, fase 0): `server` `:9444` en `nginx/platform.conf` (con los 6 MB para
+  subir contratos y el SSE sin buffer en las rutas del BFF), servicio `platform-web` en el perfil `web` del compose y
+  las redes `platformweb` y `platformapi`.
 
 ## 3. Mapa de pantallas
 
@@ -81,7 +86,7 @@ commit. ✅ = criterio de aceptación.
 
 | Fase | Contenido | ✅ |
 |---|---|---|
-| [**0. Decisiones y esqueleto**](docs/fases/fase-00-decisiones-y-esqueleto.md) | ADRs F1–F8, proyecto Next.js, lint, formato, CI, servicio en el compose del backend detrás del gateway | La app vacía responde por `https://localhost:9443/` con CSP estricta; CI con lint, tipos, pruebas, auditoría de dependencias y gitleaks |
+| ~~[**0. Decisiones y esqueleto**](docs/fases/fase-00-decisiones-y-esqueleto.md)~~ ✅ | ADRs 001–006, Next.js 16 con TypeScript estricto, ESLint con las reglas de seguridad, CSP con nonce, Dockerfile, CI de 6 jobs, servicio `platform-web` detrás del gateway en `:9444` | **Hecho**: `https://localhost:9444/` muestra el estado de la API por la red interna; todo `<script>` con el nonce de su petición, sin `unsafe-*`; el contenedor sin root, de solo lectura, sin acceso a la BD ni a internet; Trivy sin altas ni críticas |
 | [**1. Contrato y BFF**](docs/fases/fase-01-contrato-y-bff.md) | Tipos y cliente generados, lista blanca de operaciones, sesión en el servidor, refresco serializado, errores RFC 9457, CSRF, límites y `Retry-After` | 50 refrescos concurrentes de una sesión = **un** `refreshTokens`; ninguna respuesta al navegador contiene un token |
 | [**2. Sistema de diseño y estructura**](docs/fases/fase-02-sistema-de-diseno.md) | Tokens, tema claro/oscuro, componentes accesibles, layout, navegación, estados de carga/vacío/error, catálogo de textos | Cero violaciones de axe en el catálogo de componentes; `request_id` visible en todo error |
 | [**3. Cuentas**](docs/fases/fase-03-cuentas.md) | Registro, términos, login con MFA, perfil, contraseña, MFA con QR, baja, cierre de sesión | Todos los `code` de cuentas tienen su mensaje; el QR se muestra una vez; activar MFA lleva al login |
@@ -125,6 +130,5 @@ commit. ✅ = criterio de aceptación.
 | Decisión | Por defecto | Cuándo |
 |---|---|---|
 | Dónde vive la sesión del BFF | En memoria del proceso (una instancia); interfaz lista para cambiar a PostgreSQL o Redis | Fase 1 |
-| Ruta pública del frontend | `/` del mismo gateway `:9443`; la API sigue en `/api/` solo para el BFF | Fase 0 |
 | Librería de gráficas del admin | Recharts | Fase 10 |
 | Gestor de paquetes | npm (el de la máquina) | Fase 0 |

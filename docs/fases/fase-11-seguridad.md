@@ -23,7 +23,7 @@ Fases 1–10.
 | BFF | Proxy abierto (SSRF hacia la red interna), *path traversal* en la lista blanca, inyección de cabeceras, confusión de sesiones entre usuarios, agotamiento (SSE, descargas grandes), fuga de tokens en logs o errores |
 | Sesión en memoria | Volcado de memoria, reinicio (pérdida), carrera en el refresco |
 | Dependencias | Paquete npm comprometido, *typosquatting* |
-| Compilación | Secretos en el bundle (`NEXT_PUBLIC_*`), *source maps* públicos |
+| Compilación | Secretos en el bundle (`NEXT_PUBLIC_*`), *source maps* públicos, claves que Next genera en el build y viajan en la imagen (cifrado de Server Actions, *preview mode*): fijar `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` fuera de la imagen o confirmar que no se usan |
 
 Cada amenaza con su control, la fase que lo implementó y la prueba que lo demuestra.
 
@@ -45,7 +45,7 @@ Cada amenaza con su control, la fase que lo implementó y la prueba que lo demue
 
 | Herramienta | Contra qué | Umbral |
 |---|---|---|
-| ZAP (baseline + activo autenticado) | `https://localhost:9443/` con una sesión de prueba | 0 alertas medias o altas |
+| ZAP (baseline + activo autenticado) | `https://localhost:9444/` con una sesión de prueba | 0 alertas medias o altas |
 | Nuclei | El frontend | 0 hallazgos medios o altos |
 | Semgrep (reglas de React, Next y TypeScript) | El código | 0 hallazgos sin justificar |
 | `npm audit` / Dependabot / Trivy | Dependencias e imagen | 0 altas o críticas |

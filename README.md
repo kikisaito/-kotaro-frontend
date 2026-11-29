@@ -4,7 +4,27 @@ Interfaz web de [Kotaro](https://github.com/kikisaito/kotaro), la plataforma de 
 analista registra su API, prueba que es suya, la audita y se lleva los hallazgos, el reporte y el paquete de
 protección.
 
-> **Estado**: plan escrito, implementación por empezar (fase 0).
+> **Estado**: fase 0 hecha (esqueleto, CSP con nonce, CI e integración en el gateway). Siguiente: fase 1.
+
+## Arrancar
+
+Con el backend ([`kikisaito/kotaro`](https://github.com/kikisaito/kotaro)) clonado al lado, en `../kotaro`:
+
+```bash
+cd ../kotaro
+docker compose --profile web up -d --build --wait platform-web
+# https://localhost:9444/
+```
+
+Desarrollo y pruebas:
+
+```bash
+npm ci
+npm run check            # lint, formato, tipos y pruebas
+npm run build && bash scripts/smoke.sh
+```
+
+- **Decisiones**: [`docs/adr/`](docs/adr/).
 
 - **Plan**: [`PLAN.md`](PLAN.md), con un documento por fase en [`docs/fases/`](docs/fases/).
 - **Contrato de la API** (manda sobre todo lo demás):

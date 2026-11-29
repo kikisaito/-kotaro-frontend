@@ -1,0 +1,133 @@
+# CI del frontend de Kotaro (fase 0). Corre en cada push y en cada pull request.
+#
+#   lint     ESLint (con las reglas de seguridad del plan §5), Prettier y TypeScript
+#   test     Vitest con cobertura
+#   build    next build de producción, y prueba de humo: CSP con nonce en cada <script>
+#   audit    npm audit (falla con vulnerabilidades altas o críticas)
+#   secrets  gitleaks sobre TODO el historial
+#   image    build del Dockerfile y Trivy sobre la imagen y la configuración
+#
+# Las actions van fijadas por commit SHA (un tag se puede mover) y las herramientas
+# por versión exacta, igual que en el backend.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  lint:
+    name: Lint, formato y tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+
+  test:
+    name: Pruebas (Vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:coverage
+
+  build:
+    name: Build y prueba de humo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Prueba de humo del build de producción
+        run: bash scripts/smoke.sh
+
+  audit:
+    name: Dependencias vulnerables (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm audit --audit-level=high
+
+  secrets:
+    name: Secretos en el historial (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # todo el historial: un secreto borrado sigue expuesto
+      - name: gitleaks sobre todos los commits
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 \
+            git /repo --no-banner --redact --config /repo/.gitleaks.toml --exit-code 1
+
+  image:
+    name: Imagen y configuración (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build de la imagen
+        run: docker build -t kotaro-web:ci .
+      - name: Vulnerabilidades de la imagen
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 \
+            image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --exit-code 1 kotaro-web:ci
+      - name: Configuración insegura (Dockerfile)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.76.2 \
+            config --quiet --severity HIGH,CRITICAL --exit-code 1 /repo
+      - name: La imagen arranca sin root y responde
+        run: |
+          docker run -d --name web --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges:true -e KOTARO_API_URL=http://127.0.0.1:1 \
+            -p 127.0.0.1:3000:3000 kotaro-web:ci
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          test "$(docker exec web id -u)" != "0"
+          BASE_URL=http://127.0.0.1:3000 bash scripts/smoke.sh --no-start
+          docker rm -f web

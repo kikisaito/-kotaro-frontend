@@ -5,8 +5,10 @@
 ## Objetivo
 
 Dejar el repositorio listo para trabajar: decisiones escritas, proyecto Next.js vacío pero endurecido, CI completo y
-el servicio integrado detrás del gateway de la plataforma. Al terminar, `https://localhost:9443/` sirve una página del
+el servicio integrado detrás del gateway de la plataforma. Al terminar, `https://localhost:9444/` sirve una página del
 frontend y nada más cambia para el usuario.
+
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
 
 ## Depende de
 
@@ -52,12 +54,14 @@ frontend y nada más cambia para el usuario.
 
 ### Integración con el backend (commit en el repo `kotaro`)
 
-- `docker-compose.yml`: servicio `platform-web` (imagen de este repo, usuario sin root, sistema de archivos de solo
-  lectura, `cap_drop: ALL`, límite de memoria), en la red `frontnet` con el gateway y `platformnet` con la API.
-- `nginx/platform.conf`: `location /` → `platform-web:3000`; la API deja de estar en el gateway (el BFF la llama por la
-  red interna); `client_max_body_size 6m` en la ruta del BFF que sube contratos; SSE sin buffer en la ruta del BFF que
-  releva los eventos (`proxy_buffering off`).
-- Comprobar que `ProxyFix(x_for=1)` sigue dando la IP real: el gateway pone `X-Forwarded-For` y el BFF lo reenvía.
+- `docker-compose.yml`: servicio `platform-web` en el perfil `web` (imagen de este repo, usuario sin root, sistema de
+  archivos de solo lectura, `cap_drop: ALL`, límites de memoria y de procesos), en la red `platformweb` con el gateway y
+  `platformapi` con la API. Las dos son internas: el frontend no ve la BD ni sale a internet.
+- `nginx/platform.conf`: un `server` nuevo en `:9444` → `platform-web:3000`. La API **sigue** en `:9443` (su contrato,
+  sus herramientas y su CI la usan ahí; ver ADR-002). En `:9444`: `client_max_body_size 6m` en la ruta del BFF que
+  sube contratos, SSE sin buffer en la que releva los eventos, la zona de login en `/bff/session`, y una CSP mínima
+  solo cuando la respuesta no trae la de Next (errores del propio Nginx).
+- La IP real: el gateway pone `X-Forwarded-For`; que el BFF la reenvíe se prueba en la fase 1, con el BFF.
 
 ### CI (`.github/workflows/ci.yml`)
 
@@ -80,12 +84,13 @@ Multi-etapa (`deps` → `build` → `runtime` con `node:24-alpine`), `output: st
 ## Pruebas
 
 - Unidad: la función que arma la CSP (nonce distinto por petición, sin `unsafe-*`).
-- Humo: `curl -k https://localhost:9443/` devuelve 200, `Content-Security-Policy` con nonce y sin `X-Powered-By`.
-- La API ya no responde por el gateway (`curl -k https://localhost:9443/auth/login` → lo atiende el frontend, 404).
+- Humo (`scripts/smoke.sh`): 200 en `/`, una sola CSP, con nonce y sin `unsafe-*`, cada `<script>` con el nonce de su
+  petición, nonce distinto en cada petición, cabeceras, sin `X-Powered-By`, 404, y aviso si no hay API.
+- La API sigue respondiendo en `https://localhost:9443/health`.
 
 ## ✅ Criterio de aceptación
 
-- La página provisional se ve en `https://localhost:9443/` y muestra el estado de la API.
+- La página provisional se ve en `https://localhost:9444/` y muestra el estado de la API.
 - Los 6 jobs del CI en verde; Trivy sin altas ni críticas.
 - Los 6 ADRs escritos.
 - El backend sigue con su CI en verde tras el cambio del gateway (sus pruebas que llamaban a `:9443` apuntan a la red
@@ -95,5 +100,29 @@ Multi-etapa (`deps` → `build` → `runtime` con `node:24-alpine`), `output: st
 
 | Riesgo | Mitigación |
 |---|---|
-| Romper las pruebas del backend que usan `:9443` | Mantener un `location /api/` solo en el perfil de pruebas, o publicar la API en otro puerto local para el CI |
+| Romper las pruebas del backend que usan `:9443` | Evitado: el frontend va en `:9444` y la API no se mueve |
 | Next.js añade scripts en línea que rompen la CSP | Usar el nonce que Next propaga desde `middleware`; prueba de humo en el navegador desde esta fase |
+
+## Resultado (2026-11-29)
+
+| Comprobación | Resultado |
+|---|---|
+| Build de producción | Next.js 16.4.6, todas las rutas dinámicas (`ƒ`), sin prerenderizado parcial |
+| `scripts/smoke.sh` en local y por el gateway (`:9444`) | Todo en verde: 9 `<script>`, todos con el nonce |
+| Navegador real | Sin violaciones de CSP en la consola, ningún recurso bloqueado, el runtime de Next carga |
+| Frontend caído | El gateway responde su 502 en HTML con `default-src 'none'` |
+| Aislamiento del contenedor | Usuario 1000, sistema de archivos de solo lectura, sin npm; `platform-db` no resuelve; sin salida a internet |
+| API | Sigue en `https://localhost:9443/health` y `/openapi.yaml` |
+| ESLint | Bloquea `localStorage`, `sessionStorage`, `eval` y `dangerouslySetInnerHTML` (probado con un archivo de prueba) |
+| Trivy | Imagen: 0 altas o críticas. Dockerfile: 0 configuraciones inseguras |
+| `npm audit` | 0 vulnerabilidades |
+| gitleaks | Sin secretos en lo versionado. En `.next/` (ignorado por git) hay claves que Next genera en cada build, entre ellas la de las Server Actions, que va dentro de la imagen: no se usan Server Actions; queda para el STRIDE de la fase 11 |
+
+**Hallazgos de la fase**:
+
+- Next 16 renombró `middleware` a `proxy.ts`, y su prerenderizado parcial (`cacheComponents`, activo en la plantilla)
+  es incompatible con la CSP con nonce: apagado.
+- La página `/_not-found` salía estática, sin nonce: el layout raíz fuerza el render por petición.
+- El plan ponía el frontend en la raíz de `:9443`: eso rompía el contrato y las herramientas del backend. Pasó a
+  `:9444`.
+- `scripts/smoke.sh` dejaba el servidor de prueba vivo (mataba el subshell, no `node`): corregido con `exec`.
