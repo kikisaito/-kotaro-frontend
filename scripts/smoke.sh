@@ -31,8 +31,10 @@ if [[ $start == 1 ]]; then
   [[ -d public ]] && cp -r public .next/standalone/
   # Sin API a propósito: la página debe decirlo, no romperse.
   # exec: el subshell se convierte en node, así $! es el pid del servidor y la limpieza lo mata.
+  # En producción el BFF no arranca sin SESSION_SECRET (ADR-003): uno aleatorio de usar y tirar.
+  secret="$(openssl rand -base64 36)"
   (cd .next/standalone && PORT=3999 HOSTNAME=127.0.0.1 KOTARO_API_URL=http://127.0.0.1:1 \
-    exec node server.js >"$tmp/server.log" 2>&1) &
+    SESSION_SECRET="$secret" exec node server.js >"$tmp/server.log" 2>&1) &
   pid=$!
   for _ in $(seq 1 40); do "${CURL[@]}" -o /dev/null "$BASE_URL/" && break; sleep 0.5; done
 fi

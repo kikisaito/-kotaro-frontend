@@ -1,33 +1,206 @@
 @import "tailwindcss";
 
-/* Tokens provisionales; el sistema de diseño completo llega en la fase 2. */
+/*
+ * Sistema de diseño de Kotaro (fase 2): un cuaderno de inspección.
+ * Papel frío, tinta azul profunda y un solo acento, el índigo de la tinta de sello,
+ * para lo verificado, lo confirmado y el foco. La severidad tiene su propia escala y
+ * siempre va con texto: el color nunca es la única señal.
+ *
+ * Tema: claro por defecto, oscuro según el sistema, o el que elija el usuario
+ * (<html data-theme="light|dark">, guardado en una cookie no sensible).
+ * Los valores se comprueban con tests/unit/contrast.test.ts (AA).
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #525252;
-  --line: #d4d4d4;
+  color-scheme: light;
+  --paper: #f3f6f8;
+  --surface: #ffffff;
+  --surface-2: #e8eef2;
+  --ink: #14202b;
+  --ink-soft: #4a5a68;
+  --line: #cfd8df;
+  --line-strong: #6f8192;
+  --stamp: #3d3bb0;
+  --stamp-ink: #ffffff;
+  --stamp-wash: #e7e7f8;
+  --ok: #1d6e42;
+  --ok-wash: #e1f2e8;
+  --warn: #855800;
+  --warn-wash: #fbf0d6;
+  --danger: #b3261e;
+  --danger-wash: #fbe4e2;
+  --sev-critical: #a4231b;
+  --sev-high: #a8480a;
+  --sev-medium: #7c5f00;
+  --sev-low: #2a6399;
+  --sev-info: #52606b;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #a3a3a3;
-    --line: #404040;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0e151b;
+    --surface: #151f27;
+    --surface-2: #1d2a35;
+    --ink: #e4ebf1;
+    --ink-soft: #a3b3c0;
+    --line: #2b3946;
+    --line-strong: #6b8193;
+    --stamp: #aaa7ff;
+    --stamp-ink: #12123a;
+    --stamp-wash: #25244d;
+    --ok: #67cf93;
+    --ok-wash: #15301f;
+    --warn: #e6b84a;
+    --warn-wash: #33280c;
+    --danger: #ff8f85;
+    --danger-wash: #3a1714;
+    --sev-critical: #ff8f85;
+    --sev-high: #ffad6e;
+    --sev-medium: #e6c55c;
+    --sev-low: #8fc1f2;
+    --sev-info: #aab6c0;
   }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e151b;
+  --surface: #151f27;
+  --surface-2: #1d2a35;
+  --ink: #e4ebf1;
+  --ink-soft: #a3b3c0;
+  --line: #2b3946;
+  --line-strong: #6b8193;
+  --stamp: #aaa7ff;
+  --stamp-ink: #12123a;
+  --stamp-wash: #25244d;
+  --ok: #67cf93;
+  --ok-wash: #15301f;
+  --warn: #e6b84a;
+  --warn-wash: #33280c;
+  --danger: #ff8f85;
+  --danger-wash: #3a1714;
+  --sev-critical: #ff8f85;
+  --sev-high: #ffad6e;
+  --sev-medium: #e6c55c;
+  --sev-low: #8fc1f2;
+  --sev-info: #aab6c0;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-stamp: var(--stamp);
+  --color-stamp-ink: var(--stamp-ink);
+  --color-stamp-wash: var(--stamp-wash);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-danger: var(--danger);
+  --color-danger-wash: var(--danger-wash);
+  --color-sev-critical: var(--sev-critical);
+  --color-sev-high: var(--sev-high);
+  --color-sev-medium: var(--sev-medium);
+  --color-sev-low: var(--sev-low);
+  --color-sev-info: var(--sev-info);
+
+  --font-sans: var(--font-atkinson), system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+
+  /* Escala modular 1,2 (tercera menor) sobre 16 px. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.35rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6rem;
+  --text-lg: 1.2rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.44rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.728rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.488rem;
+  --text-3xl--line-height: 2.9rem;
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background: var(--paper);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Foco siempre visible con teclado, en el color del sello. */
+  :focus-visible {
+    outline: 2px solid var(--stamp);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  ::selection {
+    background: var(--stamp-wash);
+    color: var(--ink);
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* El sello: la única pieza con personalidad propia (ver components/ui/stamp.tsx). */
+@keyframes stamp-press {
+  0% {
+    transform: scale(1.18) rotate(-4deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.97) rotate(-2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-2deg);
+  }
 }

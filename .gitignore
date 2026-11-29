@@ -14,3 +14,5 @@ test-results/
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+test-results/
+playwright-report/

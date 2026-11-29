@@ -2,6 +2,8 @@
 
 [← Fase 1](fase-01-contrato-y-bff.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 3 →](fase-03-cuentas.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Tener los componentes, el layout y los patrones de estado con los que se construyen todas las pantallas, para que cada
@@ -88,3 +90,52 @@ y de regresión visual.
 |---|---|
 | Diseñar de más antes de tener pantallas | Solo los componentes que piden las fases 3–10; lo demás se añade cuando haga falta |
 | Tailwind y la CSP | Tailwind se compila a un CSS estático: sin estilos en línea |
+
+## Resultado (2026-11-29)
+
+### Dirección visual: un cuaderno de inspección
+
+| Decisión | Elegida | Por qué |
+|---|---|---|
+| Paleta | Papel frío (`#f3f6f8`), tinta azul profunda (`#14202b`) y un solo acento: el índigo de la tinta de sello (`#3d3bb0`) | Se descartaron a propósito la estética «hacker» (negro y verde ácido), la editorial cálida (crema y terracota) y el kit de tarjetas SaaS |
+| Tipografía | Atkinson Hyperlegible Next y su Mono, servidas por `next/font` desde el propio frontend | Diseñada para la legibilidad: encaja con la accesibilidad como requisito. La mono solo para el contenido técnico (métodos, rutas, evidencia) |
+| Pieza memorable | El **recorrido del proyecto** (verificar → contrato → política → identidades → ejecutar → hallazgos), numerado porque es una secuencia real, con un **sello** por paso | Todo lo demás es sobrio: bordes finos, radios pequeños, sin sombras salvo en lo que flota |
+| Severidad | Escala propia con una marca de relleno (`■■■□`) además del color y el texto | Se lee sin color |
+
+### Piezas
+
+| Pieza | Dónde |
+|---|---|
+| Tokens (claro y oscuro, del sistema o elegido con una cookie no sensible) | `src/app/globals.css` |
+| Componentes: botón, campos con error enlazado, insignias, sello, diálogo, confirmación peligrosa, menú, pestañas, tooltip, avisos, tabla con orden, bloque de código, progreso, los cuatro estados | `src/components/ui/` |
+| Layouts: público, con sesión (barra superior, menú de cuenta, tema) y el recorrido del proyecto | `src/components/layout/` |
+| Sesión en el navegador (usuario y token CSRF en memoria; al terminar la sesión, al login) | `src/components/session.tsx` |
+| Mensajes por `code` (56: los 52 de la guía, `too_many_streams` y los del BFF y el cliente) | `src/i18n/errors.ts` |
+| Nombres de los enums con su tono; un valor nuevo se muestra como «Otro (valor)» | `src/i18n/labels.ts` |
+| Fechas, números y duraciones en `es-MX` | `src/lib/format.ts` |
+| Catálogo (`/catalogo`, solo en desarrollo o con `KOTARO_CATALOG=1`) | `src/app/catalogo/` |
+
+### Pruebas
+
+- **Contraste** (`tests/unit/contrast.test.ts`): lee los tokens del CSS y exige ≥ 4,5:1 para todo texto sobre el papel y
+  las dos superficies, y ≥ 3:1 para los bordes de los controles, en los dos temas.
+- **Navegador** (`tests/e2e/catalog.spec.ts`, job `build` del CI): axe con WCAG 2.2 AA en claro y oscuro, cero
+  errores de CSP o de JS y cero respuestas fallidas; el diálogo peligroso atrapa el foco y exige el texto exacto; la
+  cuenta atrás de `Retry-After`; la evidencia con `<script>` se ve como texto; el primer Tab va a «Ir al contenido».
+
+### Hallazgos de la fase
+
+- **Las pestañas y el visor de avisos de Radix escriben atributos `style` en el HTML del servidor**, que la CSP sin
+  `'unsafe-inline'` bloquea (tres errores en la consola). Las pestañas pasaron a ser propias (patrón WAI-ARIA, sin
+  estilos en línea) y el visor de avisos se monta solo en el navegador. La prueba de humo no lo veía: hizo falta el
+  navegador real.
+- Un borde de control no llegaba a 3:1: `--line-strong` ajustado en los dos temas.
+- Con `SESSION_SECRET` obligatorio en producción, el humo, Playwright y el arranque de la imagen en el CI usan uno
+  aleatorio de usar y tirar.
+
+### Desviaciones del plan
+
+- **Textos**: catálogos propios en TypeScript (`src/i18n/`) en lugar de `next-intl`. Con un solo idioma, evita otra
+  dependencia y otro middleware; añadir inglés es duplicar los catálogos y elegir uno.
+- **MSW**: no hizo falta todavía; las pantallas de las fases siguientes lo usan donde el laboratorio no puede producir
+  un caso.
