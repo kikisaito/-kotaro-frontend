@@ -50,4 +50,27 @@ const middleware: Middleware = {
 export const api = createClient<paths>({ baseUrl: "/bff", credentials: "same-origin" });
 api.use(middleware);
 
+/**
+ * Para lo que no es JSON (subir un contrato YAML tal cual, descargar un binario):
+ * la misma CSRF y los mismos errores que `api`, sobre fetch.
+ */
+export async function bffFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const headers = new Headers(init.headers);
+  if (method !== "GET" && method !== "HEAD") headers.set(CSRF_HEADER, csrfHeaderValue());
+  let res: Response;
+  try {
+    res = await fetch(`/bff${path}`, { ...init, method, headers, credentials: "same-origin" });
+  } catch {
+    throw networkError();
+  }
+  if (res.headers.get("x-kotaro-session") === "ended") notifySessionEnded();
+  if (!res.ok) {
+    const err = await problemFromResponse(res);
+    if (err.code === "session_expired") notifySessionEnded();
+    throw err;
+  }
+  return res;
+}
+
 export { ApiError };

@@ -2,6 +2,8 @@
 
 [← Fase 5](fase-05-contrato-y-politica.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 7 →](fase-07-ejecuciones.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que el analista dé de alta las identidades con las que Kotaro probará su API (sin volver a ver nunca sus secretos),
@@ -65,3 +67,25 @@ Fase 5 (las identidades de tipo `login` necesitan una operación del contrato).
 
 - Dos identidades de VAmPI con recursos, listas para BOLA, creadas solo desde la interfaz.
 - La credencial no vuelve a aparecer en ninguna pantalla ni respuesta tras guardarla.
+
+## Resultado (2026-11-29)
+
+| Pantalla | Dónde |
+|---|---|
+| Identidades: la anónima primero y sin acciones, credencial enmascarada (`••••sufijo`), estado, recursos, última prueba, probar, editar, borrar | `src/app/(app)/proyectos/[id]/identidades/identities.tsx` |
+| Alta y edición según el tipo (login automático con su operación y campos avanzados, token, cookie, cabecera); al editar, los secretos empiezan vacíos y vacíos no tocan la guardada | `identity-form.tsx`, `credential.ts` |
+| Descubrimiento con los errores por listado y los ambiguos para asignar o ignorar | `discovery.tsx` |
+| Recursos de una identidad (tipo y valor), a mano | `identidades/[iid]/` |
+
+Las cabeceras que pone el motor (copia de `FORBIDDEN_HEADERS` del backend) y los saltos de línea se rechazan antes
+de enviar; la API lo vuelve a comprobar.
+
+**Pruebas**: `credential.ts` con pruebas unitarias (campos por tipo, edición sin tocar el secreto, cabeceras
+prohibidas, saltos de línea, login sin operación). En el e2e: tres identidades de VAmPI con login automático
+(`POST /users/v1/login`), una de administración; la contraseña no aparece en la página ni en el formulario de edición;
+probar la credencial contra VAmPI; descubrir (VAmPI responde `nothing_to_discover` y la interfaz lo explica); el libro
+de cada usuario como recurso, listo para BOLA.
+
+**Hallazgo**: los diálogos de Radix bloquean el scroll con `react-remove-scroll`, que inyecta una etiqueta `<style>`
+sin nonce, y la CSP la bloqueaba (cuatro errores en la consola al abrir un diálogo). `get-nonce` recibe el nonce de
+la petición desde el layout. El catálogo no lo vio porque sus pruebas no esperaban a la consola tras abrir el diálogo.

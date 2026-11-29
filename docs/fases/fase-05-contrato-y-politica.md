@@ -2,6 +2,8 @@
 
 [← Fase 4](fase-04-proyectos-y-verificacion.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 6 →](fase-06-identidades-y-recursos.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que el analista suba el OpenAPI de su API, vea qué cambió entre versiones y confirme la política de cada operación
@@ -58,3 +60,27 @@ Fase 4.
 - El contrato de VAmPI se importa y sus 14 operaciones quedan confirmadas desde la interfaz.
 - Las diferencias entre dos versiones se ven correctamente.
 - Ningún error de importación muestra un mensaje genérico si tiene `reason` conocido.
+
+## Resultado (2026-11-29)
+
+| Pantalla | Dónde |
+|---|---|
+| Importar por archivo (≤ 5 MB comprobado antes), pegado o URL; el YAML se manda tal cual, sin interpretarlo en el navegador | `src/app/(app)/proyectos/[id]/contrato/contract.tsx` |
+| Resultado: avisos, diferencias (añadidas, modificadas, retiradas) y el paso siguiente | `contract-parts.tsx` |
+| Versiones y detalle de una versión, con la descarga del documento original por el BFF | `contrato/[n]/` |
+| Política: filtros (pendientes, confirmadas, retiradas, método, texto), selección múltiple, «Confirmar la sugerida» agrupando por política, aplicar una plantilla con su campo del dueño | `src/app/(app)/proyectos/[id]/politica/policy.tsx`, `bulk.ts` |
+| Edición de una operación: las 5 plantillas explicadas, campo del dueño obligatorio en las de propiedad, parámetros de recurso, quitar la confirmación | `operation-editor.tsx` |
+
+**Pruebas**: el plan de confirmación en bloque (agrupa por política, aparta las de propiedad sin campo del dueño y
+las sin sugerencia) y el tipo del contrato por extensión o contenido, unitarias; en el e2e, el contrato de VAmPI se
+importa por archivo (14 operaciones), un YAML con anclas se rechaza con la explicación de `yaml_alias` y las 14
+operaciones quedan confirmadas desde la interfaz.
+
+**Hallazgos de la fase**:
+
+- **El gateway frenaba el listado de versiones**: la regla de subida de contratos (la zona de login, 30 por minuto)
+  se aplicaba a la ruta entera, también al GET que lista las versiones y que TanStack Query vuelve a pedir. Con dos
+  importaciones seguidas, el listado y la subida respondían 429. Ahora hay una zona `upload` cuya clave solo existe
+  para el POST, y el GET va con el límite general. Estaba también en el `server` `:9443` de la API.
+- openapi-typescript marcaba como obligatorios los campos con `default` (Pydantic pone `null`): `defaultNonNullable:
+  false` al generar, porque en las peticiones esos campos son opcionales.

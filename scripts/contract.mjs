@@ -108,7 +108,8 @@ async function generate() {
   const doc = parse(raw.toString("utf8"));
   const sha = sha256(raw);
   const ops = buildOperations(doc);
-  const ast = await openapiTS(doc, { alphabetize: false, exportType: true });
+  // defaultNonNullable: false — un campo con «default» en el contrato (Pydantic pone null) es opcional al enviar.
+  const ast = await openapiTS(doc, { alphabetize: false, exportType: true, defaultNonNullable: false });
   const types = `// GENERADO por scripts/contract.mjs (openapi-typescript). No editar a mano.\n// sha256 del contrato: ${sha}\n${astToString(ast)}`;
   // Formateado como el resto del repo: así «check» compara lo mismo que hay en disco.
   const fmt = async (src, file) =>

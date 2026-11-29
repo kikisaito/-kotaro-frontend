@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/font/google";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { currentSession } from "@/server/auth";
@@ -25,6 +25,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   const session = await currentSession();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="es"
@@ -38,7 +39,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Ir al contenido
         </a>
-        <Providers user={session?.user} mfaSession={session?.mfaSession}>
+        <Providers user={session?.user} mfaSession={session?.mfaSession} nonce={nonce}>
           {children}
         </Providers>
       </body>

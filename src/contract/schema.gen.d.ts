@@ -836,37 +836,37 @@ export type components = {
        * Token
        * @default null
        */
-      token: string | null;
+      token?: string | null;
       /**
        * Value
        * @default null
        */
-      value: string | null;
+      value?: string | null;
       /**
        * Username
        * @default null
        */
-      username: string | null;
+      username?: string | null;
       /**
        * Password
        * @default null
        */
-      password: string | null;
+      password?: string | null;
       /**
        * Username Field
        * @default null
        */
-      username_field: string | null;
+      username_field?: string | null;
       /**
        * Password Field
        * @default null
        */
-      password_field: string | null;
+      password_field?: string | null;
       /**
        * Token Field
        * @default null
        */
-      token_field: string | null;
+      token_field?: string | null;
     };
     /** DeleteAccountIn */
     DeleteAccountIn: {
@@ -900,12 +900,12 @@ export type components = {
        * Role
        * @default user
        */
-      role: string;
+      role?: string;
       /**
        * Role Label
        * @default null
        */
-      role_label: string | null;
+      role_label?: string | null;
       /** Auth Type */
       auth_type: string;
       credential: components["schemas"]["CredentialIn"];
@@ -913,12 +913,12 @@ export type components = {
        * Field Name
        * @default null
        */
-      field_name: string | null;
+      field_name?: string | null;
       /**
        * Login Operation Id
        * @default null
        */
-      login_operation_id: string | null;
+      login_operation_id?: string | null;
     };
     /** IdentityPatch */
     IdentityPatch: {
@@ -926,29 +926,29 @@ export type components = {
        * Name
        * @default null
        */
-      name: string | null;
+      name?: string | null;
       /**
        * Role
        * @default null
        */
-      role: string | null;
+      role?: string | null;
       /**
        * Role Label
        * @default null
        */
-      role_label: string | null;
+      role_label?: string | null;
       /** @default null */
-      credential: components["schemas"]["CredentialIn"] | null;
+      credential?: components["schemas"]["CredentialIn"] | null;
       /**
        * Field Name
        * @default null
        */
-      field_name: string | null;
+      field_name?: string | null;
       /**
        * Login Operation Id
        * @default null
        */
-      login_operation_id: string | null;
+      login_operation_id?: string | null;
     };
     /** IdentityTestIn */
     IdentityTestIn: {
@@ -956,7 +956,7 @@ export type components = {
        * Operation Id
        * @default null
        */
-      operation_id: string | null;
+      operation_id?: string | null;
     };
     /**
      * LimitsIn
@@ -967,17 +967,17 @@ export type components = {
        * Rps
        * @default 5
        */
-      rps: number;
+      rps?: number;
       /**
        * Max Requests
        * @default 1000
        */
-      max_requests: number;
+      max_requests?: number;
       /**
        * Max Minutes
        * @default 15
        */
-      max_minutes: number;
+      max_minutes?: number;
     };
     /** LoginIn */
     LoginIn: {
@@ -989,7 +989,7 @@ export type components = {
        * Totp
        * @default null
        */
-      totp: string | null;
+      totp?: string | null;
     };
     /** MfaCodeIn */
     MfaCodeIn: {
@@ -1009,17 +1009,17 @@ export type components = {
        * Policy
        * @default null
        */
-      policy: string | null;
+      policy?: string | null;
       /**
        * Owner Field
        * @default null
        */
-      owner_field: string | null;
+      owner_field?: string | null;
       /**
        * Resource Parameters
        * @default null
        */
-      resource_parameters: components["schemas"]["ResourceParameterIn"][] | null;
+      resource_parameters?: components["schemas"]["ResourceParameterIn"][] | null;
     };
     /** OperationsBulkIn */
     OperationsBulkIn: {
@@ -1031,7 +1031,7 @@ export type components = {
        * Owner Field
        * @default null
        */
-      owner_field: string | null;
+      owner_field?: string | null;
     };
     /** PasswordChangeIn */
     PasswordChangeIn: {
@@ -1053,7 +1053,7 @@ export type components = {
        * Description
        * @default null
        */
-      description: string | null;
+      description?: string | null;
       /** Base Url */
       base_url: string;
     };
@@ -1063,17 +1063,17 @@ export type components = {
        * Name
        * @default null
        */
-      name: string | null;
+      name?: string | null;
       /**
        * Description
        * @default null
        */
-      description: string | null;
+      description?: string | null;
       /**
        * Base Url
        * @default null
        */
-      base_url: string | null;
+      base_url?: string | null;
     };
     /** RefreshIn */
     RefreshIn: {
@@ -1117,17 +1117,17 @@ export type components = {
        * Identity Id
        * @default null
        */
-      identity_id: string | null;
+      identity_id?: string | null;
       /**
        * Resource Type
        * @default null
        */
-      resource_type: string | null;
+      resource_type?: string | null;
       /**
        * Value
        * @default null
        */
-      value: string | null;
+      value?: string | null;
     };
     /** RunIn */
     RunIn: {
@@ -1138,7 +1138,7 @@ export type components = {
        * Confirm Risk
        * @default false
        */
-      confirm_risk: boolean;
+      confirm_risk?: boolean;
     };
     /** TermsIn */
     TermsIn: {
@@ -1166,7 +1166,7 @@ export type components = {
        * Token Type
        * @default Bearer
        */
-      token_type: string;
+      token_type?: string;
       /** Expires In */
       expires_in: number;
     };

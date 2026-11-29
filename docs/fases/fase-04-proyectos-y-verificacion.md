@@ -2,6 +2,8 @@
 
 [← Fase 3](fase-03-cuentas.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 5 →](fase-05-contrato-y-politica.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que el analista registre su API, vea el estado de cada proyecto de un vistazo y pruebe que el host es suyo, entendiendo
@@ -54,3 +56,22 @@ Fase 3.
 - Un proyecto de laboratorio queda verificado desde la interfaz.
 - Cada `reason` de fallo tiene su ayuda.
 - El aviso de re-verificación aparece antes de guardar un cambio de host.
+
+## Resultado (2026-11-29)
+
+| Pantalla | Dónde |
+|---|---|
+| Lista de proyectos (hallazgos abiertos por severidad, verificación, última ejecución, sello de concluido) | `src/app/(app)/proyectos/project-list.tsx` |
+| Alta y edición (límites de `ProjectIn`, motivo de `destination_not_allowed` junto al campo, aviso de re-verificación antes de guardar otro host) | `src/app/(app)/proyectos/project-form.tsx` |
+| Resumen del proyecto con el siguiente paso, edición y borrado con el nombre exacto | `src/app/(app)/proyectos/[id]/summary.tsx` |
+| Verificación: archivo, DNS y laboratorio en pestañas, con ayuda por cada `reason` y lo encontrado como texto | `src/app/(app)/proyectos/[id]/verificacion/` |
+| Marco del proyecto con el recorrido y sus sellos, calculados del estado real | `src/app/(app)/proyectos/[id]/project-frame.tsx`, `steps.ts` |
+| Textos de los motivos (`destination_not_allowed`, `verification_failed`, `invalid_contract`, avisos), sacados del código del backend | `src/i18n/reasons.ts` |
+| Consultas compartidas con claves por proyecto (una mutación invalida todo el proyecto) | `src/lib/api/queries.ts` |
+
+**Pruebas**: `steps.ts` con pruebas unitarias (proyecto nuevo, política a medias, identidades sin recursos, concluido)
+y el e2e `tests/e2e/lab/project.spec.ts`: una URL privada se rechaza con su motivo; el proyecto de VAmPI se crea y se
+verifica con el método de laboratorio; axe sin violaciones.
+
+**Hallazgo**: `docker-compose.lab.yml` del backend redefinía las redes de `platform-api` y dejaba fuera
+`platformapi`: en modo laboratorio el frontend no llegaba a la API. Corregido en el backend.
