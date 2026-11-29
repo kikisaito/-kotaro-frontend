@@ -2,6 +2,8 @@
 
 [← Fase 0](fase-00-decisiones-y-esqueleto.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 2 →](fase-02-sistema-de-diseno.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que toda llamada a la API pase por un BFF seguro y tipado desde el contrato: el navegador habla con `/bff/*` usando
@@ -106,3 +108,39 @@ integración contra la API real del compose.
 | La sesión en memoria se pierde al reiniciar | Aceptado en v1 (los usuarios vuelven a entrar); `SessionStore` permite cambiar a PostgreSQL |
 | Varias instancias del BFF rompen el candado | v1 con una instancia; documentado en el ADR-003 |
 | Reintentos que duplican una acción (crear, aceptar) | Solo se reintenta lo idempotente o lo que respondió 401 antes de ejecutarse |
+
+## Resultado (2026-11-29)
+
+| Pieza | Dónde |
+|---|---|
+| Contrato fijado (sha256 `ebed9d59…`), tipos y lista blanca generados | `src/contract/`, `scripts/contract.mjs` (`contract:sync`, `contract:gen`, `contract:check`; este último en el CI) |
+| Lista blanca: método + ruta del contrato; parámetros UUID o entero; solo la query declarada | `src/server/bff/match.ts` |
+| Sesión en memoria con candado por sesión y caducidad (30 min de inactividad, 12 h absoluta) | `src/server/session/store.ts` |
+| Cookie `__Host-kotaro_sid` firmada (HMAC-SHA256), id de 256 bits rotado al entrar | `src/server/session/cookie.ts` |
+| Refresco serializado; un 401 `unauthenticated` = un refresco y un reintento | `src/server/bff/tokens.ts` |
+| Reenvío, relevo de SSE y binarios, CSP de la API (la del reporte HTML) o `default-src 'none'` | `src/server/bff/forward.ts` |
+| `/bff/session`: entrar, ver (con el token CSRF) y salir | `src/server/bff/session.ts` |
+| CSRF: `Origin` (o `Sec-Fetch-Site: same-origin`) + `X-Kotaro-CSRF` | `src/server/bff/csrf.ts` |
+| Cliente del navegador (`openapi-fetch`), `ApiError` y reintentos de TanStack Query | `src/lib/api/` |
+
+Las operaciones que cortan todas las sesiones (`changePassword`, `activateMfa`, `disableMfa`, `deleteAccount`) borran
+también la del BFF y responden `X-Kotaro-Session: ended`; las que devuelven el `User` actualizan el de la sesión.
+
+**Pruebas**: 84 unitarias (Vitest, con una API falsa que imita el refresh de un solo uso, la contención del reuso y el
+límite de login por IP) y 10 de integración contra el stack real por el gateway (`npm run test:integration`).
+
+| Criterio | Resultado |
+|---|---|
+| 50 peticiones simultáneas con el access vencido | 1 `refreshTokens`, 50 respuestas 200, ningún refresh reusado |
+| Ningún token al navegador | Ni en cuerpos ni en cabeceras de toda la corrida de integración (búsqueda de JWT, `access_token`, `refresh_token`) |
+| Lista blanca | 404 sin llamar a la API para `refresh`, `login`, `logout`, `..`, `%2e%2e`, `%2F`, `//`, `;`, UUID e enteros inválidos, mayúsculas, métodos no declarados |
+| IP real | Desde la red interna: 5 fallos desde la IP A → 429 para A, la IP B sigue en 401. Desde fuera: falsear `X-Forwarded-For` no sirve (el gateway la sobrescribe) |
+
+**Hallazgos de la fase**:
+
+- La integración encontró `X-Request-ID` **duplicado** en las respuestas del frontend (lo ponían el gateway y el BFF):
+  `proxy_hide_header X-Request-ID` en el `server` `:9444`.
+- `prettier --write` reformateaba el `openapi.yaml` fijado y cambiaba su sha256: excluido de Prettier.
+- Vite reserva `BASE_URL`: la integración usa `KOTARO_WEB_URL`.
+- En lugar de MSW, las pruebas del BFF inyectan un `fetch` falso (`tests/support/fake-api.ts`): más simple para
+  probar el servidor. MSW queda para las pantallas (fase 2 en adelante).

@@ -20,7 +20,8 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      // /bff/ no son páginas: sus respuestas llevan su propia CSP (src/server/bff/forward.ts).
+      source: "/((?!_next/static|_next/image|favicon.ico|bff/).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

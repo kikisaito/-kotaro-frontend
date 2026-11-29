@@ -40,6 +40,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: El contrato fijado y lo generado coinciden
+        run: npm run contract:check
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
