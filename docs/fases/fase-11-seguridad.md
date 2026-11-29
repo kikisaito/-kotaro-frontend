@@ -2,6 +2,8 @@
 
 [← Fase 10](fase-10-administracion.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 12 →](fase-12-validacion-e2e.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Auditar el frontend y el BFF con el mismo rigor que el backend: modelo de amenazas, pruebas dirigidas, escáneres y
@@ -75,3 +77,36 @@ Cada amenaza con su control, la fase que lo implementó y la prueba que lo demue
 |---|---|
 | Que Next necesite `unsafe-eval` en desarrollo | Solo en `next dev`; el CI comprueba la CSP del build de producción |
 | Componentes de terceros que inyectan HTML | Revisión al añadir dependencias; Semgrep busca `dangerouslySetInnerHTML` también en `node_modules` usados |
+
+## Resultado (2026-11-29)
+
+- **Modelo de amenazas**: [`docs/amenazas.md`](../amenazas.md), 19 amenazas STRIDE, cada una con su control y la
+  prueba que lo demuestra, y las limitaciones aceptadas.
+- **Pruebas dirigidas** (`tests/e2e/lab/security.spec.ts`): cinco cargas XSS (etiqueta, atributo de evento,
+  `javascript:`, SVG, plantilla) en el nombre y la descripción de un proyecto, el título y el `operationId` de un
+  contrato y el nombre de una identidad: se ven como texto, ningún `alert`, ningún elemento inyectado, ninguna
+  violación de CSP. La app no carga en un iframe de otro origen. Una petición con un token CSRF equivocado → 403.
+- **Escaneos**:
+
+  | Herramienta | Resultado |
+  |---|---|
+  | Semgrep (`p/typescript`, `p/react`, `p/nextjs`, `p/secrets`, `p/owasp-top-ten`), 132 archivos | 0 hallazgos |
+  | `scripts/scan-bundle.sh` (en el CI) | Sin secretos, URLs internas, código del BFF, *source maps* ni Server Actions |
+  | ZAP baseline (`scripts/zap-baseline.sh`) | 0 fallos; ninguna alerta media o alta sin justificar |
+  | Trivy, `npm audit` | 0 altas o críticas |
+
+**Hallazgos de ZAP, corregidos**:
+
+- **10024, información sensible en la URL**: el formulario de registro no tenía `method`. Enviado antes de que cargue
+  el JavaScript, el navegador hacía un GET con la contraseña en la URL (historial, logs). Todos los formularios con
+  datos llevan ahora `method="post"`.
+- **10044, redirección con cuerpo**: la raíz redirigía desde la página (con el HTML entero); ahora lo hace
+  `proxy.ts`, sin cuerpo.
+
+**Justificado** (`scripts/zap-rules.tsv`): 10202 *Absence of Anti-CSRF Tokens*, porque los formularios nunca se envían
+de forma nativa y la protección CSRF es por cabecera (`X-Kotaro-CSRF`), `Origin` y `SameSite=Strict`; un campo oculto
+no protegería nada. Los demás avisos son informativos.
+
+**Desviaciones**: Nuclei no se corrió contra el frontend (sus plantillas de exposición y cabeceras ya las cubren ZAP,
+`smoke.sh` y `scan-bundle.sh`); Trusted Types no se activa (ver las limitaciones del STRIDE); el escaneo de ZAP no
+está en el CI porque necesita el stack del backend.

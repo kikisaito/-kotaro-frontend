@@ -2,6 +2,8 @@
 
 [← Fase 9](fase-09-reportes-y-proteccion.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 11 →](fase-11-seguridad.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que un administrador vea cómo se usa la plataforma (métricas anónimas) y revise la bitácora de seguridad, sin acceso
@@ -51,3 +53,24 @@ Fases 3 (MFA) y 2.
 - Un admin sin sesión con segundo factor llega a la pantalla que le explica qué hacer, nunca a un 403 en blanco.
 - La bitácora se pagina por cursor hasta el final sin duplicados ni huecos.
 - Ninguna pantalla de admin muestra datos de proyectos de otros usuarios.
+
+## Resultado (2026-11-29)
+
+| Pieza | Dónde |
+|---|---|
+| Guardas: `/admin` responde 404 a un analista (no revela que existe); a un admin sin MFA o con una sesión sin código, una pantalla que explica qué hacer, antes del 403 de la API | `src/app/(app)/admin/layout.tsx`, `gate.tsx` |
+| Estadísticas: totales, actividad diaria en pequeños múltiplos (una serie por gráfica), hallazgos por severidad, módulo y OWASP, días hasta resolver y regresiones; cada gráfica con su tabla | `admin/stats.tsx`, `src/components/charts/charts.tsx` |
+| Bitácora: filtros (tipo de evento, usuario, desde), paginación por cursor, IP enmascarada, detalle como texto | `admin/bitacora/audit-log.tsx` |
+
+**Gráficas**: SVG propio en lugar de Recharts. Usan atributos de presentación (`fill`, `width`) y no `style`, así que
+la CSP no las bloquea ni en el HTML del servidor; una serie por gráfica (sin leyenda ni paleta categórica), valores en
+tinta como texto, `<title>` en cada marca y tabla equivalente.
+
+**Pruebas**: en el e2e, un analista recibe 404 en `/admin`; se le activa el MFA desde la interfaz y se le promueve a
+admin con `psql` en la BD local (la API no tiene un endpoint para eso y la BD exige el MFA a todo admin); con el
+código ve las estadísticas, cambia el periodo, pagina la bitácora hasta «No hay más eventos» y filtra por tipo; axe
+sin violaciones.
+
+**Nota**: un admin siempre tiene el MFA activo (lo exige la BD) y la API solo lo deja entrar con el código, así que la
+pantalla «vuelve a entrar con tu código» solo aparece con una sesión de antes de un cambio de rol. Está, pero el e2e no
+puede provocarla.

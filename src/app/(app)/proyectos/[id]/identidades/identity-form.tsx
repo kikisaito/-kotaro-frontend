@@ -119,7 +119,7 @@ export function IdentityForm({
       title={creating ? "Nueva identidad" : `Editar ${identity.name}`}
       description="Una cuenta de prueba de tu API con la que Kotaro hará las peticiones."
     >
-      <form onSubmit={save} className="flex flex-col gap-4" noValidate autoComplete="off">
+      <form method="post" onSubmit={save} className="flex flex-col gap-4" noValidate autoComplete="off">
         <TextField
           label="Nombre"
           required

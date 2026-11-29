@@ -21,6 +21,7 @@ export function ResourcesScreen({ id, identityId }: { id: string; identityId: st
   const identities = useIdentities(id);
   const q = useResources(id, identityId);
   const identity = identities.data?.items.find((i) => i.id === identityId);
+  const others = (identities.data?.items ?? []).filter((i) => !i.anonymous && i.id !== identityId);
   const [type, setType] = useState("");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +61,7 @@ export function ResourcesScreen({ id, identityId }: { id: string; identityId: st
         Los objetos de tu API que son de esta identidad (por ejemplo, el título de un libro o el id de un
         pedido). Kotaro prueba si otra identidad puede leerlos.
       </p>
-      <form onSubmit={add} className="flex flex-wrap items-end gap-3" noValidate>
+      <form method="post" onSubmit={add} className="flex flex-wrap items-end gap-3" noValidate>
         <TextField
           label="Tipo"
           placeholder="book"
@@ -112,7 +113,35 @@ export function ResourcesScreen({ id, identityId }: { id: string; identityId: st
                 <Td className="font-mono">{r.resource_type}</Td>
                 <Td className="font-mono break-all">{r.value}</Td>
                 <Td>{SOURCE[r.source] ?? r.source}</Td>
-                <Td>
+                <Td className="flex flex-wrap items-center gap-2">
+                  {others.length > 0 ? (
+                    <select
+                      aria-label={`Pasar ${r.resource_type} ${r.value} a otra identidad`}
+                      className="border-line-strong bg-surface h-8 rounded-[var(--radius-control)] border px-2 text-sm"
+                      value=""
+                      onChange={async (e) => {
+                        const to = e.target.value;
+                        if (!to) return;
+                        try {
+                          await api.PATCH("/projects/{project_id}/resources/{resource_id}", {
+                            params: { path: { project_id: id, resource_id: r.id } },
+                            body: { identity_id: to },
+                          });
+                          await refresh();
+                          toast({ title: "Recurso movido", tone: "ok" });
+                        } catch (err) {
+                          setError(err);
+                        }
+                      }}
+                    >
+                      <option value="">Pasar a…</option>
+                      {others.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
                   <Button
                     size="sm"
                     variant="ghost"

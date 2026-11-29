@@ -37,6 +37,7 @@ COPY --from=build --chown=root:root /app/public ./public
 # Los archivos son de root y de solo lectura para el proceso; corre como "node".
 USER node
 EXPOSE 3000
+# Sano si el frontend responde y, a través del BFF, la API y su BD también (getReady).
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/bff/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node", "server.js"]

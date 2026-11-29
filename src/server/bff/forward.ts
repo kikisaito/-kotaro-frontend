@@ -5,6 +5,7 @@ import type { Session, SessionUser } from "../session/store";
 import { BodyTooLarge, mediaType, readBody } from "./body";
 import { csrfOk } from "./csrf";
 import type { BffDeps } from "./deps";
+import { logRequest } from "./log";
 import { filterQuery, matchOperation } from "./match";
 import { problem, requestIdFrom } from "./problem";
 import { freshSession, SessionEnded, UpstreamUnavailable } from "./tokens";
@@ -50,7 +51,7 @@ function ended(requestId: string): Response {
   return res;
 }
 
-export async function handleBff(req: Request, deps: BffDeps): Promise<Response> {
+async function forward(req: Request, deps: BffDeps): Promise<Response> {
   const url = new URL(req.url);
   const requestId = requestIdFrom(req.headers);
   if (!url.pathname.startsWith("/bff/")) return problem("not_found", requestId);
@@ -177,4 +178,24 @@ async function relay(
     }
   }
   return new Response(text, { status: upstream.status, headers });
+}
+
+/** Reenvía y deja una línea de log por petición (fase 13). */
+export async function handleBff(req: Request, deps: BffDeps): Promise<Response> {
+  const started = performance.now();
+  const res = await forward(req, deps);
+  const url = new URL(req.url);
+  const op = matchOperation(req.method, url.pathname.slice("/bff".length))?.op.id ?? "unknown";
+  const requestId = res.headers.get("x-request-id") ?? requestIdFrom(req.headers);
+  logRequest({
+    request_id: requestId,
+    op,
+    method: req.method,
+    status: res.status,
+    duration_ms: Math.round(performance.now() - started),
+    user: lookupSession(req, deps).session?.user.id,
+    ip: clientContext(req.headers, deps.config.trustProxy, requestId).clientIp,
+    code: res.headers.get("x-kotaro-problem") ?? undefined,
+  });
+  return res;
 }

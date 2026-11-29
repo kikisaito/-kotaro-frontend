@@ -87,6 +87,7 @@ function AcceptDialog({
       trigger={<Button>Aceptar…</Button>}
     >
       <form
+        method="post"
         className="flex flex-col gap-4"
         onSubmit={async (e) => {
           e.preventDefault();

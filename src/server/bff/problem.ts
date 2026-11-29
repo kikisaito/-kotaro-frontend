@@ -42,6 +42,7 @@ export function problem(code: BffCode, requestId: string, extra: Record<string, 
       "Cache-Control": "no-store",
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
       "X-Request-ID": requestId,
+      "X-Kotaro-Problem": code,
     },
   });
 }

@@ -85,7 +85,7 @@ function EmailForm({ current }: { current: string }) {
     }
   });
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
       <TextField
         label="Email"
         type="email"
@@ -135,7 +135,7 @@ function PasswordForm() {
     }
   });
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
       <Notice>Al cambiarla se cierran todas tus sesiones, también esta.</Notice>
       <TextField
         label="Contraseña actual"
@@ -201,6 +201,7 @@ function MfaSection({ enabled, isAdmin }: { enabled: boolean; isAdmin: boolean }
   }
   return (
     <form
+      method="post"
       className="flex flex-col gap-3"
       onSubmit={async (e) => {
         e.preventDefault();

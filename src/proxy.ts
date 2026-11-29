@@ -3,6 +3,13 @@ import { buildCsp, newNonce } from "@/lib/security/headers";
 
 // Proxy de Next (antes «middleware»): genera el nonce de la CSP de cada página.
 export function proxy(request: NextRequest) {
+  // La raíz redirige aquí, sin cuerpo (ZAP 10044: una redirección hecha por la página
+  // llevaba el HTML entero). Con cookie de sesión, a los proyectos; su layout vuelve a
+  // comprobar la sesión y, si no vale, manda al login.
+  if (request.nextUrl.pathname === "/") {
+    const to = request.cookies.has("__Host-kotaro_sid") ? "/proyectos" : "/entrar";
+    return NextResponse.redirect(new URL(to, request.url), 307);
+  }
   const nonce = newNonce();
   const csp = buildCsp({ nonce, dev: process.env.NODE_ENV === "development" });
 

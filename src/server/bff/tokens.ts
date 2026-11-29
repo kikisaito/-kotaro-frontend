@@ -1,6 +1,7 @@
 import "server-only";
 import type { Session } from "../session/store";
 import type { BffDeps } from "./deps";
+import { logRequest } from "./log";
 import { callApi, type ClientContext } from "./upstream";
 
 // Refresco serializado (ADR-003): un refresh token de la API es de un solo uso y
@@ -69,6 +70,17 @@ export async function freshSession(
       if (!rejectedToken && s.accessExpiresAt > deps.now()) return s; // aún sirve
       throw new UpstreamUnavailable();
     }
+    // Un refresco rechazado es la señal de un reuso (robo de sesión): queda en el log.
+    logRequest({
+      request_id: ctx.requestId,
+      op: "refreshTokens",
+      method: "POST",
+      status: res.status,
+      duration_ms: 0,
+      user: s.user.id,
+      ip: ctx.clientIp,
+      code: res.status === 200 ? undefined : "session_expired",
+    });
 
     if (res.status === 200) {
       const body: unknown = await res.json().catch(() => null);

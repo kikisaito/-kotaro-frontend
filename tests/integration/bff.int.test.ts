@@ -136,3 +136,20 @@ describe("BFF contra la API real", () => {
     expect(statuses).toContain(429);
   });
 });
+
+describe("contrato y salud a través del BFF", () => {
+  it("el contrato que publica la API es el fijado en este repo", async () => {
+    const { createHash } = await import("node:crypto");
+    const { readFileSync } = await import("node:fs");
+    const pinned = readFileSync("src/contract/openapi.sha256", "utf8").trim();
+    const yaml = Buffer.from(await (await fetch(`${BASE}/bff/openapi.yaml`)).arrayBuffer());
+    expect(createHash("sha256").update(yaml).digest("hex")).toBe(pinned);
+    const json = await (await fetch(`${BASE}/bff/openapi.json`)).json();
+    expect(json).toHaveProperty("openapi");
+  });
+
+  it("salud: la API y su BD responden", async () => {
+    expect((await fetch(`${BASE}/bff/health`)).status).toBe(200);
+    expect((await fetch(`${BASE}/bff/health/ready`)).status).toBe(200);
+  });
+});

@@ -56,7 +56,7 @@ export function RegisterForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <TextField
         label="Usuario"
         autoComplete="username"

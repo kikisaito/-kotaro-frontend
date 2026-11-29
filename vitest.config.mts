@@ -14,6 +14,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/unit/**/*.test.{ts,tsx}"],
+    setupFiles: ["tests/setup.ts"],
     coverage: { provider: "v8", include: ["src/**"], reporter: ["text", "lcov"] },
   },
 });

@@ -1,0 +1,4 @@
+10202	IGNORE	(Absence of Anti-CSRF Tokens) Falso positivo por diseño: los formularios nunca se envían de forma nativa (JS + fetch al BFF). La protección CSRF es la cabecera X-Kotaro-CSRF + Origin + cookie SameSite=Strict (ADR-003, tests/unit/bff.test.ts). Un campo oculto no protegería nada.
+10109	IGNORE	(Modern Web Application) Informativo.
+10111	IGNORE	(Authentication Request Identified) Informativo: es el formulario de login.
+10015	IGNORE	(Re-examine Cache-control Directives) Informativo: las páginas llevan no-store a propósito.

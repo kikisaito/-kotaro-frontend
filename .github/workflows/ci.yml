@@ -77,6 +77,8 @@ jobs:
       - run: npm run build
       - name: Prueba de humo del build de producción
         run: bash scripts/smoke.sh
+      - name: Nada del servidor en el bundle (secretos, URLs internas, source maps)
+        run: bash scripts/scan-bundle.sh
       - name: "Navegador real (Playwright): accesibilidad (axe, WCAG 2.2 AA), CSP y teclado"
         run: |
           npx playwright install --with-deps chromium

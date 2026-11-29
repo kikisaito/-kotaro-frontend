@@ -67,7 +67,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
 
   if (step === "code") {
     return (
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      <form method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <p>
           La cuenta <strong>{username}</strong> tiene el segundo factor activo. Escribe el código de 6 dígitos
           de tu app de autenticación.
@@ -106,7 +106,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
   }
 
   return (
-    <form onSubmit={submit} method="post" className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       <TextField
         label="Usuario"
         name="username"

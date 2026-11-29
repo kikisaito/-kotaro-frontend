@@ -87,6 +87,7 @@ test("@lab perfil: «miembro desde», email y la contraseña corta la sesión", 
 });
 
 test("@lab MFA: QR una vez, activar, volver a entrar con el código", async ({ page }) => {
+  test.setTimeout(150_000); // espera códigos TOTP nuevos (hasta 30 s cada uno)
   await login(page, password);
   await expect(page).toHaveURL(/\/proyectos$/);
   await page.goto("/cuenta");

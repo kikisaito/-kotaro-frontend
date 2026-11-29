@@ -72,7 +72,7 @@ export function ProjectForm({
   });
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <TextField label="Nombre" required error={f.formState.errors.name?.message} {...f.register("name")} />
       <TextArea
         label="Descripción"

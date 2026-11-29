@@ -72,6 +72,7 @@ export function MfaWizard() {
 
   return (
     <form
+      method="post"
       className="flex flex-col gap-5"
       onSubmit={async (e) => {
         e.preventDefault();
