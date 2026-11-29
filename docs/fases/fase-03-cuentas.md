@@ -1,0 +1,73 @@
+# Fase 3 · Cuentas
+
+[← Fase 2](fase-02-sistema-de-diseno.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 4 →](fase-04-proyectos-y-verificacion.md)
+
+## Objetivo
+
+Que una persona pueda crear su cuenta, aceptar los términos, entrar (con o sin MFA), gestionar su perfil, activar el
+segundo factor y darse de baja, con cada error del backend explicado.
+
+## Depende de
+
+Fases 1 y 2.
+
+## Operaciones del contrato
+
+`register`, `getTerms`, `acceptTerms`, `login`, `refreshTokens` (vía BFF), `logout`, `getMe`, `updateMe`,
+`changePassword`, `setupMfa`, `activateMfa`, `disableMfa`, `deleteAccount`.
+
+## Pantallas
+
+| Ruta | Contenido |
+|---|---|
+| `/registro` | Usuario (3–32, letras, dígitos y `_`), email, contraseña (12–128) con medidor de fortaleza y confirmación. Enlace a los términos (versión de `getTerms`) |
+| `/entrar` | Usuario y contraseña; si la API responde `mfa_required`, segundo paso con el código TOTP (6 dígitos, `inputmode="numeric"`, `autocomplete="one-time-code"`) sin volver a pedir la contraseña: el formulario la conserva en su estado (memoria del componente, nunca en almacenamiento ni en la URL) y la borra al terminar, al cancelar o a los 2 min |
+| `/terminos` | Texto de uso responsable y versión vigente; botón «Acepto». Se muestra tras el primer login y cada vez que cambie la versión |
+| `/cuenta` | Perfil (usuario, email editable, rol, «miembro desde» de `created_at`), cambiar contraseña, MFA, zona de peligro (baja) |
+| `/cuenta/mfa` | Asistente: `setupMfa` → QR del `otpauth_uri` (generado en el cliente, sin servicios externos) + secreto para copiar → código → `activateMfa` → aviso «se cerraron tus sesiones» → login |
+
+## Comportamientos
+
+| Situación | Respuesta de la API | Qué hace la interfaz |
+|---|---|---|
+| Usuario o email ya usados | `409 registration_failed` | «No se pudo crear la cuenta» sin decir cuál (igual que la API) |
+| Credenciales incorrectas | `401 invalid_credentials` | Mensaje genérico; el campo de contraseña se vacía |
+| Falta el código | `401 mfa_required` | Segundo paso |
+| Código incorrecto o repetido | `401 mfa_invalid` | «Código incorrecto»; se puede reintentar |
+| Cuenta bloqueada | `429 account_locked` + `Retry-After` | Cuenta atrás; el botón queda desactivado |
+| Términos sin aceptar | `getMe.terms.accepted = false` | Redirección a `/terminos` antes de cualquier pantalla de proyectos |
+| Términos cambiaron | `409 terms_outdated` (`current_version`) | Volver a mostrar `/terminos` con la versión nueva |
+| Cambio de contraseña | 204 (cierra todas las sesiones) | Borrar la sesión del BFF y llevar al login con aviso |
+| Contraseña actual incorrecta | `403 wrong_password` | Error en el campo; avisar de que cuenta como intento fallido |
+| Activar MFA | 200 (cierra todas las sesiones) | Igual que el cambio de contraseña |
+| Admin intenta quitar el MFA | `403 admin_requires_mfa` | La opción no se muestra a admins; si llega el error, se explica |
+| Baja | Escribir el usuario exacto + contraseña; `409 active_runs` si hay ejecuciones en curso | Diálogo de confirmación peligrosa; tras el 204, sesión borrada y página de despedida |
+| Último admin | `409 last_admin` | Explicación |
+
+- El secreto TOTP y el QR se muestran **una vez**: no se guardan en la caché de TanStack Query ni en el historial
+  (`gcTime: 0`, componente sin persistencia), y desaparecen al salir del asistente.
+- Guardas de ruta en el servidor (`layout.tsx` del grupo autenticado): sin sesión → `/entrar?volver=<ruta interna>`
+  (solo rutas relativas propias, nunca una URL completa: evita redirecciones abiertas).
+- «Salir» llama a `logout` y borra la sesión aunque la API falle.
+
+## Pruebas
+
+- Componentes: validación de cada campo con los límites del contrato; el segundo paso del MFA; la cuenta atrás.
+- MSW: cada `code` de la tabla produce su mensaje.
+- Playwright contra la API real: registro → términos → login → crear un proyecto (comprueba que ya no hay
+  `terms_required`) → activar MFA con un TOTP calculado en la prueba → volver a entrar con código → baja.
+- Seguridad: `volver=https://evil.example` no redirige fuera; el formulario de login no guarda la contraseña en el
+  historial ni en la URL (método POST); `autocomplete` correcto en cada campo.
+
+## ✅ Criterio de aceptación
+
+- Todos los `code` de cuentas tienen su mensaje y su prueba.
+- El QR se ve una vez y no queda en memoria del cliente al salir del asistente.
+- Activar MFA o cambiar la contraseña lleva al login; el flujo punta a punta pasa contra la API real.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| Guardar la contraseña entre los dos pasos del login | Solo en el estado del componente, borrada al terminar, al cancelar o a los 2 min; nunca en almacenamiento, URL ni caché |
+| Enumeración de usuarios desde la interfaz | Mismos mensajes que la API, sin pistas propias |
