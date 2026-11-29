@@ -1,6 +1,6 @@
 {
   "name": "kotaro-web",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -18,8 +18,9 @@
     "contract:gen": "node scripts/contract.mjs gen",
     "contract:check": "node scripts/contract.mjs check",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "test:e2e": "playwright test --grep-invert @lab",
-    "test:e2e:lab": "playwright test --grep @lab"
+    "test:e2e": "playwright test --grep-invert \"@lab|@capturas\"",
+    "test:e2e:lab": "playwright test --grep @lab",
+    "capturas": "playwright test --grep @capturas"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.9",

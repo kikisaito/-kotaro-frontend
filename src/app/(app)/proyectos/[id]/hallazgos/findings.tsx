@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FindingStatusBadge, SeverityBadge } from "@/components/ui/badge";
@@ -55,7 +55,7 @@ function Row({ projectId, f }: { projectId: string; f: Finding }) {
       <div className="min-w-0">
         <Link
           href={`/proyectos/${projectId}/hallazgos/${f.id}`}
-          prefetch={false}
+
           className="font-semibold break-words"
         >
           {f.title}

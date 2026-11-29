@@ -2,6 +2,8 @@
 
 [← Fase 11](fase-11-seguridad.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 13 →](fase-13-entrega.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Demostrar que el producto completo funciona: el flujo entero del analista y del admin contra el laboratorio real, en
@@ -63,3 +65,55 @@ El CI levanta el compose del backend con `docker-compose.lab.yml` (VAmPI y la AP
 - Cobertura de operaciones = 59/59.
 - Lighthouse ≥ 90 en accesibilidad en las pantallas medidas.
 - Cada fallo encontrado queda corregido y documentado en `docs/estres.md` (como en el backend).
+
+## Resultado (2026-11-29)
+
+**Recorridos contra el laboratorio** (`npm run test:e2e:lab`, VAmPI en modo laboratorio), todos en verde:
+
+| Recorrido | Pruebas | Qué cubre |
+|---|---|---|
+| `accounts.spec.ts` | 4 | Guardas, registro, términos, perfil, contraseña, MFA con TOTP real, baja |
+| `project.spec.ts` | 13 | Fases 4 a 9 de punta a punta contra VAmPI, con BOLA detectado |
+| `admin.spec.ts` | 2 | 404 para un analista; admin con código, estadísticas y bitácora hasta el final |
+| `security.spec.ts` | 3 | XSS, clickjacking, CSRF |
+| `coverage.spec.ts` | 5 | Lo que no tocan los demás: editar y borrar proyecto, contrato por URL, versiones, editar, mover y borrar identidades y recursos, repetir, quitar el MFA, salir |
+| Integración (`npm run test:integration`) | 13 | El BFF contra la API real, el contrato publicado = el fijado, salud, y **un refresco real** con 10 peticiones simultáneas |
+
+**Cobertura de operaciones: 59/59**, medida en el servidor, no estimada: cada petición al BFF deja una línea de log con
+su `operationId` y `scripts/op-coverage.mjs` cruza lo visto con 2xx contra las 59 operaciones del contrato. Para
+ejercitar el refresco serializado de verdad, el modo laboratorio del backend usa access tokens de 2 minutos
+(`JWT_ACCESS_MINUTES=2` en `docker-compose.lab.yml`).
+
+**Carga** (`tests/load/bff.js`, k6, 50 usuarios virtuales durante 1 minuto, desde la red interna):
+
+| Medida | Resultado | Umbral |
+|---|---|---|
+| Peticiones | 12 249 (201/s), 0 fallidas | < 1 % |
+| p95 de las páginas (render por petición con su nonce) | 215 ms | < 500 ms |
+| p95 de `/bff/session` | 32 ms | < 200 ms |
+| Comprobaciones (200, CSP con nonce) | 20 415 / 20 415 | > 99 % |
+| Memoria del contenedor | 77 MiB → 115 MiB en carga → 72 MiB al terminar | sin fuga |
+
+**Accesibilidad**: axe (WCAG 2.2 AA) sin violaciones en todas las pantallas recorridas, en los dos temas; Lighthouse
+en `/entrar` y `/registro`: accesibilidad 100, rendimiento 91 y 93, buenas prácticas 100 y 96.
+
+**Hallazgos de la fase**:
+
+- **Backend: `repeat_of` no se guarda.** `repeatRun` lo devuelve al crear, pero `getRun` y `listRuns` siempre dicen
+  `null`: la tabla `runs` no tiene esa columna. La interfaz no puede mostrar «repite la #N» después. Queda como
+  pendiente del backend.
+- **Violación de CSP intermitente tras entrar o salir**: `router.refresh()` vuelve a renderizar el layout raíz con el
+  nonce de otra petición y `get-nonce` lo adoptaba, pero el documento conserva su CSP original: el siguiente `<style>`
+  de un diálogo o un menú se bloqueaba. Ahora se fija solo el primer nonce, el del documento.
+- **429 del gateway al navegar deprisa**: cada página es dinámica (por el nonce), así que cada precarga de Next era un
+  render completo en el servidor, una decena por pantalla con el recorrido del proyecto. Toda la app usa ahora un
+  `Link` propio sin precarga por defecto (`src/components/ui/link.tsx`).
+- VAmPI recrea su BD con títulos al azar y a veces repite uno (500 en `/createdb`): las pruebas reintentan.
+- Varias pruebas necesitaban más tiempo por una espera legítima: un código TOTP nuevo (la API no acepta uno repetido)
+  puede tardar hasta 30 s.
+
+**Desviaciones**: los recorridos `@lab`, la cobertura, k6 y Lighthouse no corren en el CI del frontend (necesitan el
+stack del backend en modo laboratorio); se corren a mano con los comandos del README. El SSE no entra en la prueba de
+carga (necesita sesiones y ejecuciones): su comportamiento bajo el límite de streams lo prueba el recorrido de las tres
+pestañas. **No se hizo** el recorrido manual con un lector de pantalla (NVDA): axe y Lighthouse no lo sustituyen del todo y
+queda pendiente.

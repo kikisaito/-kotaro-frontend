@@ -153,3 +153,30 @@ describe("contrato y salud a través del BFF", () => {
     expect((await fetch(`${BASE}/bff/health/ready`)).status).toBe(200);
   });
 });
+
+describe("refresco real contra la API", () => {
+  // Con el access token de 2 min del laboratorio (JWT_ACCESS_MINUTES=2), a los 61 s ya
+  // está dentro del margen de refresco: 10 peticiones a la vez deben refrescar una vez
+  // y salir todas bien (si se reusara el refresh, la API cortaría la sesión).
+  it("10 peticiones simultáneas con el token a punto de vencer", async () => {
+    // La prueba anterior agota a propósito el límite de login de esta IP: se espera a que pase.
+    await new Promise((r) => setTimeout(r, 65_000));
+    const suffix2 = Math.random().toString(36).slice(2, 9);
+    const user = {
+      username: `int_r_${suffix2}`,
+      email: `int_r_${suffix2}@example.com`,
+      password: `clave-larga-${suffix2}`,
+    };
+    expect((await call("/bff/auth/register", { method: "POST", json: user })).status).toBe(201);
+    const res = await call("/bff/session", {
+      method: "POST",
+      json: { username: user.username, password: user.password },
+    });
+    expect(res.status).toBe(200);
+    cookie = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    await new Promise((r) => setTimeout(r, 61_000));
+    const all = await Promise.all(Array.from({ length: 10 }, () => call("/bff/me")));
+    expect(all.map((r) => r.status)).toEqual(Array(10).fill(200));
+    expect((await call("/bff/me")).status).toBe(200);
+  }, 180_000);
+});

@@ -2,9 +2,9 @@
 
 Interfaz web de [Kotaro](https://github.com/kikisaito/kotaro), la plataforma de auditoría y hardening de APIs: un
 analista registra su API, prueba que es suya, la audita y se lleva los hallazgos, el reporte y el paquete de
-protección.
+protección. Un administrador ve métricas anónimas y la bitácora.
 
-> **Estado**: fase 0 hecha (esqueleto, CSP con nonce, CI e integración en el gateway). Siguiente: fase 1.
+> **Estado**: v1.0.0, fases 0 a 13 hechas. Reporte final: [`docs/reporte.md`](docs/reporte.md).
 
 ## Arrancar
 
@@ -12,42 +12,47 @@ Con el backend ([`kikisaito/kotaro`](https://github.com/kikisaito/kotaro)) clona
 
 ```bash
 cd ../kotaro
-docker compose --profile web up -d --build --wait platform-web
+python scripts/gen-env.py              # la primera vez
+bash nginx/gen-dev-cert.sh             # certificado de desarrollo
+docker compose --profile web up -d --build --wait
 # https://localhost:9444/
 ```
 
-Desarrollo y pruebas:
+Modo laboratorio, con VAmPI y la API endurecida como blancos: ver [`docs/operacion.md`](docs/operacion.md).
+
+## Desarrollar y probar
 
 ```bash
 npm ci
-npm run check            # lint, formato, tipos y pruebas
-npm run build && bash scripts/smoke.sh
+npm run check                     # contrato, lint, formato, tipos y pruebas unitarias
+npm run build && bash scripts/smoke.sh && bash scripts/scan-bundle.sh
+npm run test:e2e                  # navegador: catálogo, accesibilidad, CSP (sin backend)
 ```
 
-- **Decisiones**: [`docs/adr/`](docs/adr/).
+Contra el stack real (backend en modo laboratorio):
 
-- **Plan**: [`PLAN.md`](PLAN.md), con un documento por fase en [`docs/fases/`](docs/fases/).
-- **Contrato de la API** (manda sobre todo lo demás):
-  [`plataforma/app/openapi.yaml`](https://github.com/kikisaito/kotaro/blob/main/plataforma/app/openapi.yaml) del
-  backend, y su guía [`docs/plataforma/frontend.md`](https://github.com/kikisaito/kotaro/blob/main/docs/plataforma/frontend.md).
-- **Stack previsto**: Next.js (App Router) + TypeScript como pantallas y BFF, TanStack Query, cliente generado del
-  contrato, Tailwind, Vitest, MSW y Playwright.
+```bash
+NODE_EXTRA_CA_CERTS=../kotaro/nginx/certs/localhost.pem KOTARO_WEB_URL=https://localhost:9444 npm run test:integration
+KOTARO_WEB_URL=https://localhost:9444 npm run test:e2e:lab
+docker compose -f ../kotaro/docker-compose.yml logs --no-log-prefix platform-web | node scripts/op-coverage.mjs
+bash scripts/zap-baseline.sh
+```
 
-## Fases
+## Cómo está hecho
 
-| # | Fase |
+- **Next.js 16 + TypeScript** sirve las pantallas y el **BFF** (`/bff/*`): el navegador solo tiene una cookie opaca;
+  los tokens de la API se quedan en el servidor, con el refresco serializado (ADR-002, ADR-003).
+- **El contrato manda**: los tipos y la lista blanca del BFF se generan de
+  [`openapi.yaml`](https://github.com/kikisaito/kotaro/blob/main/plataforma/app/openapi.yaml), fijado por sha256
+  (ADR-001, ADR-004).
+- **CSP estricta con nonce**, sin `unsafe-*`, en todas las páginas (ADR-005).
+- **Accesible**: WCAG 2.2 AA comprobado con axe en cada pantalla de las pruebas de navegador.
+
+| Documento | Qué |
 |---|---|
-| 0 | [Decisiones y esqueleto](docs/fases/fase-00-decisiones-y-esqueleto.md) |
-| 1 | [Contrato y BFF](docs/fases/fase-01-contrato-y-bff.md) |
-| 2 | [Sistema de diseño y estructura](docs/fases/fase-02-sistema-de-diseno.md) |
-| 3 | [Cuentas](docs/fases/fase-03-cuentas.md) |
-| 4 | [Proyectos y verificación](docs/fases/fase-04-proyectos-y-verificacion.md) |
-| 5 | [Contrato y política](docs/fases/fase-05-contrato-y-politica.md) |
-| 6 | [Identidades y recursos](docs/fases/fase-06-identidades-y-recursos.md) |
-| 7 | [Ejecuciones y progreso en vivo](docs/fases/fase-07-ejecuciones.md) |
-| 8 | [Hallazgos y matriz](docs/fases/fase-08-hallazgos-y-matriz.md) |
-| 9 | [Reportes y paquete de protección](docs/fases/fase-09-reportes-y-proteccion.md) |
-| 10 | [Administración](docs/fases/fase-10-administracion.md) |
-| 11 | [Seguridad del frontend](docs/fases/fase-11-seguridad.md) |
-| 12 | [Validación punta a punta, estrés y accesibilidad](docs/fases/fase-12-validacion-e2e.md) |
-| 13 | [Entrega y operación](docs/fases/fase-13-entrega.md) |
+| [`PLAN.md`](PLAN.md) y [`docs/fases/`](docs/fases/) | El plan y cada fase con su resultado |
+| [`docs/adr/`](docs/adr/) | Decisiones de arquitectura |
+| [`docs/amenazas.md`](docs/amenazas.md) | STRIDE del frontend y el BFF, cada control con su prueba |
+| [`docs/operacion.md`](docs/operacion.md) | Despliegue, variables, log, alertas, incidentes |
+| [`docs/guia-usuario.md`](docs/guia-usuario.md) | Guía para quien nunca auditó una API |
+| [`docs/reporte.md`](docs/reporte.md) | Reporte final |

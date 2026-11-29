@@ -2,6 +2,8 @@
 
 [← Fase 12](fase-12-validacion-e2e.md) · [Plan](../../PLAN.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Dejar el frontend listo para usarse y operarse: imagen final endurecida, integrado en el compose del backend,
@@ -55,3 +57,25 @@ Fase 12.
   la terminal.
 - Los eventos del BFF aparecen en Loki y una alerta de prueba (sondeo de rutas) dispara en Alertmanager.
 - Reporte final y guía de usuario escritos; CI de los dos repos en verde.
+
+## Resultado (2026-11-29)
+
+| Pieza | Dónde |
+|---|---|
+| Versión 1.0.0; en el CI la imagen se etiqueta con la versión y el commit, y se genera su SBOM (CycloneDX, con el Trivy fijado) como artefacto | `package.json`, `.github/workflows/ci.yml` |
+| `HEALTHCHECK` contra `/bff/health/ready`: sano si el frontend, la API y su BD responden | `Dockerfile` |
+| Log JSON del BFF por petición (sin secretos, IP enmascarada), a stdout y por syslog UDP (RFC 5424) a Vector | `src/server/bff/log.ts` |
+| En el backend: entrada `web` en Vector (`:5141`), destino `{source="web"}` en Loki, grupo de alertas `kotaro-web`, `platform-web` en la red `siem` | `siem/vector.yaml`, `siem/rules/kotaro.yaml`, `docker-compose.yml` |
+| Operación (despliegue, variables, tareas, log, alertas, respuesta a incidentes) | [`docs/operacion.md`](../operacion.md) |
+| Guía de usuario | [`docs/guia-usuario.md`](../guia-usuario.md) |
+| Capturas de las pantallas principales (claro y oscuro), generadas con `npm run capturas` | [`docs/capturas/`](../capturas/) |
+| Reporte final | [`docs/reporte.md`](../reporte.md) |
+
+**Comprobado**: el log del BFF llega a Loki (`{source="web"}`) con la IP enmascarada; 25 rutas inventadas desde una
+IP disparan `SondeoDelBFF` en Alertmanager (severidad media, PB-2).
+
+**Hallazgo**: Vector descartaba el log del BFF mandado como syslog corto (`<PRI>TAG: …`, sin fecha); con RFC 5424
+llega. Además, cambiar `siem/vector.yaml` no recrea su contenedor (el archivo está montado): hay que reiniciarlo.
+
+**No hecho**: el despliegue en una máquina limpia desde cero no se probó (esta máquina ya tenía el backend); los pasos
+están en `docs/operacion.md`.

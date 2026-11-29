@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import * as OTPAuth from "otpauth";
-import { axe, watchPage } from "../support";
+import { axe, createdb, watchPage } from "../support";
 
 // Fase 12 (@lab): lo que no ejercen los demás recorridos, para que el log del BFF
 // muestre las 59 operaciones del contrato (scripts/op-coverage.mjs). Todo desde la
@@ -30,11 +30,14 @@ async function freshCode(): Promise<string> {
 }
 
 test.beforeAll(async ({ browser, request }) => {
-  expect((await request.get(`${process.env.VAMPI_URL ?? "http://localhost:5000"}/createdb`)).ok()).toBe(true);
+  await createdb(request, `${process.env.VAMPI_URL ?? "http://localhost:5000"}`);
   const context = await browser.newContext({ ignoreHTTPSErrors: true, baseURL: process.env.KOTARO_WEB_URL });
   page = await context.newPage();
   // 4xx de /bff: el primer paso del login con MFA (401 mfa_required) y errores de negocio esperados.
-  problems = watchPage(page, { allowStatus: (p) => p.startsWith("/bff/") });
+  // y los 404 hacia el proyecto que la propia prueba borra (precargas de su recorrido).
+  problems = watchPage(page, {
+    allowStatus: (p, s) => p.startsWith("/bff/") || (s === 404 && p.startsWith("/proyectos/")),
+  });
   await page.goto("/registro");
   await page.getByLabel("Usuario").fill(USER);
   await page.getByLabel("Email").fill(`${USER}@example.com`);
@@ -147,7 +150,8 @@ test("@lab cobertura: repetir una ejecución", async () => {
   await page.getByRole("button", { name: "Lanzar la ejecución" }).click();
   await expect(page.getByText("Completada").first()).toBeVisible({ timeout: 4 * 60_000 });
   await page.getByRole("button", { name: "Repetir" }).click();
-  await expect(page.getByText(/Repite la configuración de la #1/)).toBeVisible();
+  // La API no guarda repeat_of (solo lo devuelve al crear): se comprueba que es la #2.
+  await expect(page.getByRole("heading", { name: "Ejecución #2" })).toBeVisible();
   await expect(page.getByText(/Completada|Cancelada|Fallida/).first()).toBeVisible({ timeout: 4 * 60_000 });
 });
 
@@ -179,9 +183,10 @@ test("@lab cobertura: quitar el MFA y salir", async () => {
 
   // disableMfa: corta las sesiones.
   await page.goto("/cuenta");
-  await page.getByLabel("Contraseña actual").first().fill(PASSWORD);
-  await page.getByLabel("Código").fill(await freshCode());
-  await page.getByRole("button", { name: "Quitar el segundo factor" }).click();
+  const mfa = page.getByRole("region", { name: "Segundo factor (MFA)" });
+  await mfa.getByLabel("Contraseña actual").fill(PASSWORD);
+  await mfa.getByLabel("Código").fill(await freshCode());
+  await mfa.getByRole("button", { name: "Quitar el segundo factor" }).click();
   await expect(page).toHaveURL(/\/entrar\?motivo=seguridad/);
 
   // logout desde el menú de la cuenta.

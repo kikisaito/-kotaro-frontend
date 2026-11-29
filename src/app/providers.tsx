@@ -8,6 +8,20 @@ import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { makeQueryClient } from "@/lib/api/query";
 
+let documentNonceSet = false;
+
+/**
+ * Los diálogos de Radix bloquean el scroll con react-remove-scroll, que inyecta una
+ * etiqueta <style>; sin el nonce la CSP la bloquea, y get-nonce se lo da. Solo el
+ * primero: es el del documento. Un router.refresh() vuelve a renderizar el layout con
+ * el nonce de otra petición, que la CSP del documento no reconoce.
+ */
+function adoptDocumentNonce(nonce: string | undefined) {
+  if (typeof window === "undefined" || !nonce || documentNonceSet) return;
+  setNonce(nonce);
+  documentNonceSet = true;
+}
+
 export function Providers({
   children,
   user,
@@ -20,10 +34,7 @@ export function Providers({
   /** El nonce de la CSP de esta petición (ADR-005). */
   nonce?: string;
 }) {
-  // Los diálogos de Radix bloquean el scroll con react-remove-scroll, que inyecta
-  // una etiqueta <style>. Sin el nonce, la CSP la bloquea; get-nonce se lo da.
-  // Idempotente, y antes de que se abra cualquier diálogo.
-  if (typeof window !== "undefined" && nonce) setNonce(nonce);
+  adoptDocumentNonce(nonce);
   const [client] = useState(makeQueryClient);
   return (
     <QueryClientProvider client={client}>

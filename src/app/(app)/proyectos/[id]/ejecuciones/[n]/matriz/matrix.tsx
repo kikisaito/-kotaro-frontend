@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useMemo, useState } from "react";
 import { VerdictBadge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";

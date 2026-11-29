@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PublicShell } from "@/components/layout/public-shell";
 
 export const metadata = { title: "Cuenta borrada" };

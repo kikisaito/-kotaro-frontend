@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState } from "react";
 import { FindingStatusBadge, SeverityBadge, VerdictBadge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -163,7 +163,7 @@ export function ReportScreen({ id, n }: { id: string; n: number }) {
               </div>
               <Link
                 href={`/proyectos/${id}/hallazgos/${f.id}`}
-                prefetch={false}
+
                 className="font-semibold break-words"
               >
                 {f.title}

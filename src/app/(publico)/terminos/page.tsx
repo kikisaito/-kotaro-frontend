@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PublicShell } from "@/components/layout/public-shell";
 import { ErrorState } from "@/components/ui/states";
 import { currentSession, safeReturnPath } from "@/server/auth";

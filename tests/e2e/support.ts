@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 /**
  * Vigila una página durante una prueba: violaciones de CSP, excepciones de JS y
@@ -38,4 +38,15 @@ export async function axe(page: Page): Promise<string[]> {
 
 export async function expectAccessible(page: Page) {
   expect(await axe(page)).toEqual([]);
+}
+
+/**
+ * VAmPI recrea su BD con títulos de libro al azar y a veces repite uno (UNIQUE →
+ * 500): es el blanco del laboratorio, no algo que la prueba deba fallar. Hasta 5 intentos.
+ */
+export async function createdb(request: APIRequestContext, vampi: string) {
+  for (let i = 0; i < 5; i++) {
+    if ((await request.get(`${vampi}/createdb`)).ok()) return;
+  }
+  throw new Error("VAmPI no recreó su BD en 5 intentos");
 }

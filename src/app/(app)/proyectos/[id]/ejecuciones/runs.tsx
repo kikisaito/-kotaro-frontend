@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { RunStatusBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Empty, ErrorState, Loading, Notice } from "@/components/ui/states";
@@ -85,7 +85,7 @@ export function RunsScreen({ id }: { id: string }) {
                   <Td>
                     <Link
                       href={`/proyectos/${id}/ejecuciones/${r.number}`}
-                      prefetch={false}
+
                       className="font-semibold"
                     >
                       #{r.number}

@@ -1,4 +1,5 @@
 import "server-only";
+import { createSocket } from "node:dgram";
 
 // Log del BFF (fase 13): una línea JSON por petición, como el backend. Va a stdout,
 // de ahí a Vector y a Loki (source="web"). Nunca cuerpos, cookies, tokens ni
@@ -24,7 +25,33 @@ export function maskIp(ip: string | undefined): string | undefined {
   return undefined;
 }
 
-let sink: (line: string) => void = (line) => process.stdout.write(`${line}\n`);
+/**
+ * Copia al SIEM (fase 13): con KOTARO_SIEM_SYSLOG=host:puerto, cada línea va también
+ * por syslog UDP a Vector, con la etiqueta «web». UDP a propósito, como el gateway:
+ * si el colector cae, el frontend no se frena.
+ */
+function siemSender(): ((line: string) => void) | undefined {
+  const target = process.env.KOTARO_SIEM_SYSLOG;
+  const m = target?.match(/^([A-Za-z0-9.-]{1,253}):(\d{1,5})$/);
+  if (!m) return undefined;
+  const [, host, port] = m;
+  const socket = createSocket("udp4");
+  socket.unref();
+  socket.on("error", () => undefined);
+  return (line) => {
+    // RFC 5424 (134 = local0.info). Vector descarta un mensaje sin fecha: el formato
+    // corto «<PRI>TAG: …» no llegaba a Loki.
+    const msg = Buffer.from(`<134>1 ${new Date().toISOString()} platform-web web - - - ${line}`);
+    socket.send(msg, Number(port), host, () => undefined);
+  };
+}
+
+const toSiem = siemSender();
+
+let sink: (line: string) => void = (line) => {
+  process.stdout.write(`${line}\n`);
+  toSiem?.(line);
+};
 
 /** Solo para las pruebas. */
 export function setLogSink(fn: (line: string) => void): void {

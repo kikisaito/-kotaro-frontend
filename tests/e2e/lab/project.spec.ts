@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import path from "node:path";
-import { axe, watchPage } from "../support";
+import { axe, createdb, watchPage } from "../support";
 
 // Fases 4 a 6 contra el laboratorio (@lab), con la plataforma en modo laboratorio y
 // VAmPI en marcha:
@@ -39,7 +39,7 @@ async function signUp(browser: Browser) {
 
 test.beforeAll(async ({ browser, request }) => {
   // VAmPI recrea su BD con sus usuarios de ejemplo (name1, name2, admin).
-  expect((await request.get(`${VAMPI_DIRECT}/createdb`)).ok()).toBe(true);
+  await createdb(request, `${VAMPI_DIRECT}`);
   await signUp(browser);
 });
 

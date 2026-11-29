@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { redirect } from "next/navigation";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Notice } from "@/components/ui/states";

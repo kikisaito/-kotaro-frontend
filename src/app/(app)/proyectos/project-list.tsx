@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { RunStatusBadge, VerificationBadge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -65,7 +65,7 @@ export function ProjectList() {
           {q.data.items.map((p) => (
             <li key={p.id} className="grid gap-x-6 gap-y-2 p-4 md:grid-cols-[1fr_auto]">
               <div className="flex min-w-0 flex-col gap-1">
-                <Link href={`/proyectos/${p.id}`} prefetch={false} className="truncate text-lg font-bold">
+                <Link href={`/proyectos/${p.id}`} className="truncate text-lg font-bold">
                   {p.name}
                 </Link>
                 <span className="text-ink-soft truncate font-mono text-sm">{p.base_url}</span>

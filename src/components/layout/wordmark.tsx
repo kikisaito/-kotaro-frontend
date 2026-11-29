@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 
 /** La marca: el nombre en minúsculas con un sello pequeño de «verificado» al lado. */
 export function Wordmark({ href = "/" }: { href?: string }) {

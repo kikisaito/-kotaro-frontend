@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { ReactNode } from "react";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme";
 import { AccountMenu } from "./account-menu";
