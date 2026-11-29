@@ -41,8 +41,8 @@ fi
 
 fetch() { "${CURL[@]}" -D "$tmp/$1.h" -o "$tmp/$1.html" -w '%{http_code}' "$BASE_URL${2:-/}"; }
 
-[[ "$(fetch a)" == 200 ]] || fail "GET / no respondió 200"
-ok "GET / → 200"
+[[ "$(fetch a /entrar)" == 200 ]] || fail "GET /entrar no respondió 200"
+ok "GET /entrar → 200"
 
 h="$(tr -d '\r' <"$tmp/a.h")"
 csp="$(grep -i '^content-security-policy:' <<<"$h" | head -1 | cut -d' ' -f2-)"
@@ -59,7 +59,7 @@ bad="$(grep -v "nonce=\"$nonce\"" <<<"$scripts" || true)"
 [[ -z "$bad" ]] || fail "scripts sin el nonce de la petición: $bad"
 ok "todos los <script> ($(wc -l <<<"$scripts")) llevan el nonce"
 
-fetch b >/dev/null
+fetch b /entrar >/dev/null
 nonce2="$(tr -d '\r' <"$tmp/b.h" | grep -i '^content-security-policy:' | grep -oE "'nonce-[^']+'" | head -1)"
 [[ "$nonce2" != "'nonce-$nonce'" ]] || fail "el nonce se repite entre peticiones"
 ok "nonce distinto en cada petición"
@@ -75,7 +75,9 @@ ok "cabeceras de seguridad, sin X-Powered-By"
 ok "ruta inexistente → 404"
 
 if [[ $start == 1 ]]; then
-  grep -q 'role="alert"' "$tmp/a.html" || fail "sin API, la página no muestra el aviso"
+  fetch t /terminos >/dev/null
+  grep -q 'role="alert"' "$tmp/t.html" || fail "sin API, /terminos no muestra el aviso"
+  [[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/")" == 307 ]] || fail "/ sin sesión no redirige"
   ok "sin API, la página avisa en vez de romperse"
 fi
 

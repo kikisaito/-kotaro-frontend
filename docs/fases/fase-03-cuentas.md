@@ -2,6 +2,8 @@
 
 [← Fase 2](fase-02-sistema-de-diseno.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 4 →](fase-04-proyectos-y-verificacion.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que una persona pueda crear su cuenta, aceptar los términos, entrar (con o sin MFA), gestionar su perfil, activar el
@@ -71,3 +73,37 @@ Fases 1 y 2.
 |---|---|
 | Guardar la contraseña entre los dos pasos del login | Solo en el estado del componente, borrada al terminar, al cancelar o a los 2 min; nunca en almacenamiento, URL ni caché |
 | Enumeración de usuarios desde la interfaz | Mismos mensajes que la API, sin pistas propias |
+
+## Resultado (2026-11-29)
+
+| Pantalla | Dónde |
+|---|---|
+| `/entrar` (con el paso del código si la cuenta tiene MFA; avisos por `motivo`: sesión, seguridad, contraseña, MFA) | `src/app/(publico)/entrar/` |
+| `/registro` (límites de `RegisterIn`, medidor de fortaleza, entra solo al terminar) | `src/app/(publico)/registro/` |
+| `/terminos` (texto de uso responsable de la interfaz, versión de `getTerms`, aceptar) | `src/app/(publico)/terminos/` |
+| `/cuenta` (perfil con «miembro desde», email, contraseña, MFA, baja) y `/cuenta/mfa` (asistente con QR) | `src/app/(app)/cuenta/` |
+| `/adios` tras la baja; `/` lleva a `/proyectos` o a `/entrar` | `src/app/adios/`, `src/app/page.tsx` |
+| Guardas en el servidor: sesión, términos vigentes y admin (un analista ve 404 en `/admin`) | `src/server/guards.ts` |
+| Cliente del contrato para Server Components, que pasa por el mismo BFF (solo lecturas) | `src/server/api.ts` |
+
+Detalles de seguridad:
+
+- Entre los dos pasos del login, la contraseña vive solo en el estado del componente y se borra al entrar, al
+  cancelar o a los 2 minutos.
+- El secreto TOTP y el QR solo existen en el estado del asistente (no en la caché de consultas). El QR se dibuja en
+  el navegador como SVG de React (un `<rect>` por módulo): el secreto no sale del navegador y no hace falta HTML crudo.
+- `volver` solo admite rutas propias relativas (`safeReturnPath`, con prueba unitaria: `https://…`, `//…`, `/\…`,
+  `javascript:`, `/bff/…`, caracteres de control).
+- `proxy.ts` pasa la ruta pedida al layout (`x-kotaro-path`) para que las guardas sepan a dónde volver.
+
+**Pruebas**: 140 unitarias y 4 punta a punta contra el stack real (`npm run test:e2e:lab`, etiqueta `@lab`), con axe
+en registro, términos, cuenta y el asistente del MFA. El TOTP se calcula en la prueba (`otpauth`) esperando un código
+nuevo, porque la API no acepta uno repetido.
+
+**Hallazgos de la fase**:
+
+- La marca «(obligatorio)» forma parte del nombre accesible del campo: los lectores de pantalla la anuncian, que es lo
+  que se quiere.
+- El disco de la máquina se llenó a mitad de la fase (Docker y la caché de npm). Se liberó la caché de npm (14 GB) y la
+  caché de construcción de Docker más dos imágenes viejas de Grafana (10,9 GB dentro de Docker); la imagen del frontend
+  se volvió a construir porque la anterior se había quedado sin las rutas nuevas.
