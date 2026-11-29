@@ -2,6 +2,8 @@
 
 [← Fase 7](fase-07-ejecuciones.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 9 →](fase-09-reportes-y-proteccion.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que el analista entienda qué encontró Kotaro, qué tan grave es, cómo corregirlo y qué cubre el paquete de protección;
@@ -59,3 +61,25 @@ Fase 7.
 - Las 13 fallas de VAmPI que detecta el backend (validación de su fase 11) se ven como hallazgos, agrupados por tipo.
 - «Resuelto» está explicado en la interfaz como «se volvió a probar».
 - La evidencia nunca se interpreta como HTML.
+
+## Resultado (2026-11-29)
+
+| Pieza | Dónde |
+|---|---|
+| Lista: filtros de severidad y estado (varios), solo abiertos, identidad, en la URL; agrupada por `finding_type` + `rule` o en lista; paginación; exportar a Excel con los filtros | `src/app/(app)/proyectos/[id]/hallazgos/findings.tsx` |
+| Qué significa cada estado, con «resuelto» = «se volvió a probar y ya no aparece» | `src/lib/findings.ts` (`STATUS_HELP`) |
+| Detalle: qué hacer, si lo cubre el paquete, referencias (solo `https` como enlace), evidencia como texto, historia, aceptar (motivo y justificación de 10 a 1000) y revertir | `hallazgos/[fid]/finding.tsx` |
+| Matriz identidad × operación: tabla real con encabezados de fila y columna, filtros por módulo y veredicto, detalle de cada celda (variante, esperado, observado) | `ejecuciones/[n]/matriz/matrix.tsx` |
+
+**Pruebas**: agrupación (nunca por título; la regla separa en ZAP y Nuclei; de la más grave a la menos) y filtros en
+la URL (ida y vuelta, valores raros ignorados), unitarias. En el e2e: el grupo de BOLA aparece; un filtro cambia la
+URL; aceptar como falso positivo y revertir; la matriz filtrada por fallas y el detalle de una celda; el Excel se
+descarga.
+
+**Hallazgos de la fase**:
+
+- El BOLA de VAmPI solo aparece si la política del detalle de un libro es «solo el dueño» con su parámetro de
+  recurso: la sugerida (de un contrato que declara mal su seguridad) no basta. El e2e lo configura con el editor de
+  operación, como lo haría el analista, igual que la validación del backend.
+- **Next precarga cada enlace visible**: el reporte y la lista de hallazgos tienen uno por hallazgo, y con muchos el
+  gateway respondía 429 a la navegación. Los enlaces de las listas largas van sin precarga (`prefetch={false}`).

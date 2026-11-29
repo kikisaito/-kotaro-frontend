@@ -2,6 +2,8 @@
 
 [← Fase 8](fase-08-hallazgos-y-matriz.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 10 →](fase-10-administracion.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que el analista se lleve el resultado: un reporte para leer en pantalla, imprimir o pasar a Excel, y el paquete de
@@ -53,3 +55,19 @@ Fase 8.
 - El reporte HTML no ejecuta nada dentro de la app.
 - El asistente de comprobación lleva de punta a punta a ver los hallazgos de gateway resueltos (probado una vez a mano
   con `vampi-gateway:8443` del laboratorio).
+
+## Resultado (2026-11-29)
+
+| Pieza | Dónde |
+|---|---|
+| Reporte en pantalla: detectados, nuevos, resueltos, gateway frente a código, cobertura, por severidad, cada hallazgo con su recomendación y los resueltos | `src/app/(app)/proyectos/[id]/ejecuciones/[n]/reporte/report.tsx` |
+| Versión imprimible: el HTML de la API en una pestaña aparte (`noopener`), con su propia CSP; nunca dentro de la app | idem |
+| Excel y paquete por el BFF como descarga; el nombre de `Content-Disposition` se sanea | `src/lib/download.ts` |
+| Paquete de protección: elegir una ejecución completada, generar y descargar, comparar el sha256 calculado en el navegador con `X-Package-SHA256`, historial y el asistente para comprobarlo | `src/app/(app)/proyectos/[id]/proteccion/protection.tsx` |
+
+**Pruebas**: nombre de archivo saneado (`../../etc/passwd`, caracteres de Windows, solo puntos) y sha256, unitarias.
+En el e2e: el reporte con axe; el HTML imprimible abre aparte con `default-src 'none'` y sin ningún `<script>`; el
+paquete se descarga, el aviso dice «Descargado e íntegro» y aparece en el historial.
+
+**Desviación**: el plan proponía mostrar el HTML en un iframe *sandbox*; se abre en una pestaña aparte, que lo aísla
+igual (otra navegación, con la CSP de la API) y se imprime mejor.

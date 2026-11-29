@@ -2,6 +2,8 @@
 
 [← Fase 6](fase-06-identidades-y-recursos.md) · [Plan](../../PLAN.md) · Siguiente: [Fase 8 →](fase-08-hallazgos-y-matriz.md)
 
+> **Estado: hecha** (2026-11-29). Ver «Resultado» al final.
+
 ## Objetivo
 
 Que el analista lance una auditoría con los módulos y límites que quiera, confirme conscientemente los módulos de
@@ -77,3 +79,20 @@ Fases 1 (BFF), 5 y 6.
 |---|---|
 | El gateway o Next almacenan el SSE en un búfer | `proxy_buffering off` en la ruta (fase 0) y `X-Accel-Buffering: no`; prueba de latencia del primer evento |
 | Conexiones colgadas que agotan el límite de streams | Cierre al ocultar la pestaña, `AbortController` en el BFF ligado a la petición del navegador |
+
+## Resultado (2026-11-29)
+
+| Pieza | Dónde |
+|---|---|
+| Historial con el motivo por el que no se puede lanzar (sin verificar, sin política, otra activa) | `src/app/(app)/proyectos/[id]/ejecuciones/runs.tsx` |
+| Nueva ejecución: módulos explicados (OWASP, qué prueban, qué necesitan), los de riesgo marcados, límites de `LimitsIn`, duración estimada y la confirmación de riesgo que se vuelve a pedir si cambia la selección | `ejecuciones/nueva/new-run.tsx`, `src/i18n/modules.ts` |
+| Seguimiento en vivo, cancelar, repetir, motivo del final y lo que la ejecución dejó sin borrar | `ejecuciones/[n]/run.tsx` |
+| Progreso: SSE por el BFF con `reconnect`, sondeo de respaldo (2,5 s, y vuelta al SSE a los 30 s), cierre al ocultar la pestaña | `src/lib/run-live.ts` |
+
+**Pruebas**: estados terminales y duración estimada, unitarias. En el e2e contra VAmPI: una ejecución seguida hasta
+«Completada» (y el recorrido marca «Ejecutar» como hecho); tres pestañas de la misma ejecución lenta, con la tercera
+en sondeo («Actualizando cada pocos segundos») y sin errores visibles; cancelar se ve en las tres.
+
+**Notas**: contra VAmPI una ejecución con los tres módulos por defecto a 20 peticiones por segundo termina en unos
+segundos, así que la prueba de las tres pestañas usa una lenta (0,5 por segundo). El `role="alert"` vacío de la página
+es el anunciador de rutas de Next, no un error.

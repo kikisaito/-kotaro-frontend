@@ -80,3 +80,14 @@ export const useRuns = (id: string) =>
     queryKey: keys.runs(id),
     queryFn: async () => (await api.GET("/projects/{project_id}/runs", p(id))).data!,
   });
+
+export const useRun = (id: string, n: number) =>
+  useQuery({
+    queryKey: keys.run(id, n),
+    queryFn: async () =>
+      (
+        await api.GET("/projects/{project_id}/runs/{number}", {
+          params: { path: { project_id: id, number: n } },
+        })
+      ).data!,
+  });
