@@ -70,7 +70,7 @@ test("@lab perfil: «miembro desde», email y la contraseña corta la sesión", 
 
   await page.getByLabel("Email").fill(`nuevo_${EMAIL}`);
   await page.getByRole("button", { name: "Guardar email" }).click();
-  await expect(page.getByText("Email guardado")).toBeVisible();
+  await expect(page.getByText("Email guardado").first()).toBeVisible();
 
   // Contraseña actual incorrecta: el error va en su campo.
   await page.getByLabel("Contraseña actual").first().fill("no es la contraseña");

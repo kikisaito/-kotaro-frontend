@@ -27,6 +27,25 @@ capacidades, sin `npm`, con 512 MB y 256 procesos como máximo. Su `HEALTHCHECK`
 frontend responde y, a través del BFF, la API y su BD también. Redes: `platformweb` (con el gateway), `platformapi`
 (con la API, sin la BD) y `siem` (solo para mandar su log). Ninguna sale a internet.
 
+## Despliegue en Vercel (con la API en Railway)
+
+Producción: **https://kotaro-ruddy.vercel.app** (proyecto `kotaro` de Vercel, rama `main`). La API está en
+Railway (`deploy/railway/README.md` del backend). Las previews quedan protegidas por Vercel; producción es pública.
+
+Diferencias con Docker:
+
+| | Docker (una instancia) | Vercel (varias instancias) |
+|---|---|---|
+| Sesiones y candado del refresco | En memoria | Redis de Upstash (`KV_REST_API_URL`/`KV_REST_API_TOKEN`), cada sesión cifrada con AES-256-GCM; sin Redis el BFF no arranca |
+| IP del usuario hacia la API | `X-Forwarded-For` | Cabecera firmada `X-Kotaro-Client-IP` con `KOTARO_API_CLIENT_IP_KEY` (la `BFF_CLIENT_IP_KEY` de la API) |
+| Progreso en vivo (SSE) | Sin límite | `maxDuration` de 300 s por conexión; el navegador reconecta o sondea |
+| Gateway Nginx | Delante | No hay: HSTS, CSP y demás cabeceras las pone el propio Next; los límites los aplica la API |
+
+Variables de producción en Vercel: `KOTARO_API_URL`, `PUBLIC_ORIGIN=https://kotaro-ruddy.vercel.app`,
+`SESSION_SECRET`, `KOTARO_API_CLIENT_IP_KEY`, `TRUST_PROXY=1` y las de Upstash (las pone la integración).
+Comprobado en producción: las 4 pruebas de cuentas (`tests/e2e/lab/accounts.spec.ts`, con MFA y TOTP real)
+pasan y la API registra la IP real del usuario.
+
 ## Variables
 
 | Variable | Para qué | Por defecto |
