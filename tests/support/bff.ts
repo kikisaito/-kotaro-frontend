@@ -4,7 +4,7 @@ import { FakeApi } from "./fake-api";
 
 export const ORIGIN = "https://localhost:9444";
 
-export function setup(opts: { trustProxy?: boolean } = {}) {
+export function setup(opts: { trustProxy?: boolean; apiClientIpKey?: string } = {}) {
   const api = new FakeApi();
   let clock = 1_000_000;
   const deps: BffDeps = {
@@ -13,6 +13,7 @@ export function setup(opts: { trustProxy?: boolean } = {}) {
       publicOrigin: ORIGIN,
       sessionSecret: "s".repeat(48),
       trustProxy: opts.trustProxy ?? true,
+      apiClientIpKey: opts.apiClientIpKey,
       idleTtlMs: 30 * 60_000,
       absoluteTtlMs: 12 * 3600_000,
     },

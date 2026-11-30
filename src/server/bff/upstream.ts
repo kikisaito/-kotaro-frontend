@@ -47,7 +47,13 @@ export async function callApi(deps: BffDeps, ctx: ClientContext, req: UpstreamRe
   if (req.accept) headers.set("Accept", req.accept);
   if (req.contentType) headers.set("Content-Type", req.contentType);
   if (req.accessToken) headers.set("Authorization", `Bearer ${req.accessToken}`);
-  if (ctx.clientIp) headers.set("X-Forwarded-For", ctx.clientIp);
+  if (ctx.clientIp && deps.config.apiClientIpKey) {
+    // La API está en otra red: la IP va firmada (la API ignora X-Forwarded-For de un cliente).
+    headers.set("X-Kotaro-BFF-Key", deps.config.apiClientIpKey);
+    headers.set("X-Kotaro-Client-IP", ctx.clientIp);
+  } else if (ctx.clientIp) {
+    headers.set("X-Forwarded-For", ctx.clientIp);
+  }
   if (ctx.userAgent) headers.set("User-Agent", ctx.userAgent);
 
   const signals = [req.signal, req.stream ? undefined : AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)].filter(

@@ -29,7 +29,7 @@ function json(body: unknown, status: number, requestId: string, extra?: HeadersI
 
 export async function getSession(req: Request, deps: BffDeps): Promise<Response> {
   const requestId = requestIdFrom(req.headers);
-  const { session, hadCookie } = lookupSession(req, deps);
+  const { session, hadCookie } = await lookupSession(req, deps);
   if (session) return json(view(session), 200, requestId);
   const extra = hadCookie ? { "Set-Cookie": clearSessionCookieHeader() } : undefined;
   return json({ authenticated: false } satisfies SessionView, 200, requestId, extra);
@@ -48,7 +48,7 @@ function parseLogin(raw: unknown): LoginInput | undefined {
 
 export async function login(req: Request, deps: BffDeps): Promise<Response> {
   const requestId = requestIdFrom(req.headers);
-  const previous = lookupSession(req, deps);
+  const previous = await lookupSession(req, deps);
   if (!csrfOk(req, deps.config.publicOrigin, previous.session)) return problem("csrf_failed", requestId);
   if (mediaType(req.headers.get("content-type")) !== "application/json") {
     return problem("unsupported_media_type", requestId, { accepted: ["application/json"] });
@@ -106,7 +106,7 @@ export async function login(req: Request, deps: BffDeps): Promise<Response> {
   }
 
   // Fijación de sesión: el id viejo deja de valer y se emite uno nuevo.
-  if (previous.sid) deps.store.delete(previous.sid);
+  if (previous.sid) await deps.store.delete(previous.sid);
   const now = deps.now();
   const u = user as SessionUser;
   const session: Session = {
@@ -121,7 +121,7 @@ export async function login(req: Request, deps: BffDeps): Promise<Response> {
     mfaSession: u.mfa_enabled === true,
     csrf: newCsrfToken(),
   };
-  deps.store.set(session);
+  await deps.store.set(session);
   const cookie = sessionCookieHeader(
     signSessionId(session.id, deps.config.sessionSecret),
     Math.floor(deps.config.absoluteTtlMs / 1000),
@@ -131,10 +131,10 @@ export async function login(req: Request, deps: BffDeps): Promise<Response> {
 
 export async function logout(req: Request, deps: BffDeps): Promise<Response> {
   const requestId = requestIdFrom(req.headers);
-  const { sid, session } = lookupSession(req, deps);
+  const { sid, session } = await lookupSession(req, deps);
   if (!csrfOk(req, deps.config.publicOrigin, session)) return problem("csrf_failed", requestId);
   if (sid && session) {
-    deps.store.delete(sid);
+    await deps.store.delete(sid);
     const ctx = clientContext(req.headers, deps.config.trustProxy, requestId);
     // La sesión del BFF se borra pase lo que pase; cerrar la de la API es lo mejor posible.
     await callApi(deps, ctx, {

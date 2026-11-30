@@ -43,20 +43,20 @@ describe("cookie firmada", () => {
 });
 
 describe("almacén en memoria", () => {
-  it("caduca por inactividad y por tiempo absoluto", () => {
+  it("caduca por inactividad y por tiempo absoluto", async () => {
     let now = 0;
     const store = new MemorySessionStore({ idleMs: 1000, absoluteMs: 5000 }, () => now);
-    store.set(session("a", 0));
+    await store.set(session("a", 0));
     now = 900;
-    expect(store.get("a")).toBeDefined(); // renueva la inactividad
+    expect(await store.get("a")).toBeDefined(); // renueva la inactividad
     now = 1800;
-    expect(store.get("a")).toBeDefined();
+    expect(await store.get("a")).toBeDefined();
     now = 3000;
-    expect(store.get("a")).toBeUndefined(); // 1200 ms sin uso
+    expect(await store.get("a")).toBeUndefined(); // 1200 ms sin uso
 
-    store.set(session("b", 3000));
-    for (now = 3500; now <= 8000; now += 500) store.get("b");
-    expect(store.get("b")).toBeUndefined(); // > 5 s desde que se creó
+    await store.set(session("b", 3000));
+    for (now = 3500; now <= 8000; now += 500) await store.get("b");
+    expect(await store.get("b")).toBeUndefined(); // > 5 s desde que se creó
   });
 
   it("withLock serializa por id y no bloquea otros ids", async () => {

@@ -31,10 +31,10 @@ export const SESSION_STATE_HEADER = "X-Kotaro-Session";
 
 export type SessionLookup = { sid?: string; session?: Session; hadCookie: boolean };
 
-export function lookupSession(req: Request, deps: BffDeps): SessionLookup {
+export async function lookupSession(req: Request, deps: BffDeps): Promise<SessionLookup> {
   const raw = readCookie(req.headers.get("cookie"), SESSION_COOKIE);
   const sid = verifySessionCookie(raw, deps.config.sessionSecret);
-  const session = sid ? deps.store.get(sid) : undefined;
+  const session = sid ? await deps.store.get(sid) : undefined;
   return { sid: session ? sid : undefined, session, hadCookie: raw !== undefined };
 }
 
@@ -60,7 +60,7 @@ async function forward(req: Request, deps: BffDeps): Promise<Response> {
   if (!match || match.op.bffOnly) return problem("not_found", requestId);
   const { op } = match;
 
-  const lookup = lookupSession(req, deps);
+  const lookup = await lookupSession(req, deps);
   if (!csrfOk(req, deps.config.publicOrigin, lookup.session)) return problem("csrf_failed", requestId);
   if (op.auth && !lookup.session) {
     return lookup.hadCookie ? ended(requestId) : problem("unauthenticated", requestId);
@@ -115,7 +115,7 @@ async function forward(req: Request, deps: BffDeps): Promise<Response> {
         session = await freshSession(deps, ctx, lookup.sid, rejected);
         upstream = await send(session.accessToken);
         if (upstream.status === 401 && (await problemCode(upstream)) === "unauthenticated") {
-          deps.store.delete(lookup.sid);
+          await deps.store.delete(lookup.sid);
           await upstream.body?.cancel();
           return ended(requestId);
         }
@@ -148,7 +148,7 @@ async function relay(
 
   if (ok && op.endsSession && r.sid) {
     // La API cortó todas las sesiones de la cuenta: esta también.
-    r.deps.store.delete(r.sid);
+    await r.deps.store.delete(r.sid);
     headers.append("Set-Cookie", clearSessionCookieHeader());
     headers.set(SESSION_STATE_HEADER, "ended");
   }
@@ -171,7 +171,7 @@ async function relay(
       const user: unknown = JSON.parse(text);
       if (isUser(user)) {
         r.session.user = user;
-        r.deps.store.set(r.session);
+        await r.deps.store.set(r.session);
       }
     } catch {
       // se releva igual
@@ -193,7 +193,7 @@ export async function handleBff(req: Request, deps: BffDeps): Promise<Response> 
     method: req.method,
     status: res.status,
     duration_ms: Math.round(performance.now() - started),
-    user: lookupSession(req, deps).session?.user.id,
+    user: (await lookupSession(req, deps)).session?.user.id,
     ip: clientContext(req.headers, deps.config.trustProxy, requestId).clientIp,
     code: res.headers.get("x-kotaro-problem") ?? undefined,
   });

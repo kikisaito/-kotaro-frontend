@@ -15,6 +15,12 @@ export type ServerConfig = {
    * con el frontend detrás del gateway: si no, un cliente podría falsear su IP.
    */
   trustProxy: boolean;
+  /**
+   * Con la API en otra red (Vercel → Railway), la API ve las IPs de Vercel. Con esta
+   * clave (la BFF_CLIENT_IP_KEY de la API) el BFF le manda la IP del usuario en una
+   * cabecera firmada. Sin ella, la IP va en X-Forwarded-For (detrás del gateway).
+   */
+  apiClientIpKey: string | undefined;
   /** Caducidad de la sesión por inactividad y absoluta (ADR-003). */
   idleTtlMs: number;
   absoluteTtlMs: number;
@@ -55,6 +61,12 @@ function minutes(raw: string | undefined, fallback: number): number {
   return (Number.isFinite(n) && n > 0 ? n : fallback) * 60_000;
 }
 
+export function parseClientIpKey(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  if (raw.length < 32) throw new Error("KOTARO_API_CLIENT_IP_KEY debe tener al menos 32 caracteres");
+  return raw;
+}
+
 let cached: ServerConfig | undefined;
 
 export function serverConfig(): ServerConfig {
@@ -63,6 +75,7 @@ export function serverConfig(): ServerConfig {
     publicOrigin: parseOrigin(process.env.PUBLIC_ORIGIN ?? "http://localhost:3000"),
     sessionSecret: parseSessionSecret(process.env.SESSION_SECRET, process.env.NODE_ENV),
     trustProxy: process.env.TRUST_PROXY === "1",
+    apiClientIpKey: parseClientIpKey(process.env.KOTARO_API_CLIENT_IP_KEY),
     idleTtlMs: minutes(process.env.SESSION_IDLE_MINUTES, 30),
     absoluteTtlMs: minutes(process.env.SESSION_ABSOLUTE_MINUTES, 12 * 60),
   };

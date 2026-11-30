@@ -25,13 +25,17 @@ export type Session = {
   csrf: string;
 };
 
+/**
+ * Asíncrono: en un despliegue con una sola instancia (Docker) vive en memoria; en
+ * Vercel, donde cada petición puede ir a otra instancia, en Redis (Upstash), con el
+ * candado del refresco también compartido (src/server/session/redis.ts).
+ */
 export interface SessionStore {
-  get(id: string): Session | undefined;
-  set(session: Session): void;
-  delete(id: string): void;
+  get(id: string): Promise<Session | undefined>;
+  set(session: Session): Promise<void>;
+  delete(id: string): Promise<void>;
   /** Ejecuta fn en exclusiva para ese id (los refrescos de una sesión nunca se pisan). */
   withLock<T>(id: string, fn: () => Promise<T>): Promise<T>;
-  size(): number;
 }
 
 export type Clock = () => number;
@@ -50,7 +54,7 @@ export class MemorySessionStore implements SessionStore {
     return t - s.lastSeenAt > this.ttl.idleMs || t - s.createdAt > this.ttl.absoluteMs;
   }
 
-  get(id: string): Session | undefined {
+  async get(id: string): Promise<Session | undefined> {
     const s = this.sessions.get(id);
     if (!s) return undefined;
     if (this.expired(s)) {
@@ -61,12 +65,12 @@ export class MemorySessionStore implements SessionStore {
     return s;
   }
 
-  set(session: Session): void {
+  async set(session: Session): Promise<void> {
     this.sessions.set(session.id, session);
     if (this.sessions.size % 100 === 0) this.sweep();
   }
 
-  delete(id: string): void {
+  async delete(id: string): Promise<void> {
     this.sessions.delete(id);
   }
 

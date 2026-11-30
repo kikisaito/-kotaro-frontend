@@ -1,3 +1,4 @@
+import type { MemorySessionStore } from "@/server/session/store";
 import { describe, expect, it } from "vitest";
 import { handleBff } from "@/server/bff/forward";
 import { getSession, login, logout } from "@/server/bff/session";
@@ -119,7 +120,7 @@ describe("sesión", () => {
     expect(res.status).toBe(204);
     expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
     expect(t.api.received.some((r) => r.path === "/auth/logout" && r.body.includes("refresh-"))).toBe(true);
-    expect(t.deps.store.size()).toBe(0);
+    expect((t.deps.store as MemorySessionStore).size()).toBe(0);
   });
 
   it("la sesión vence por inactividad", async () => {
@@ -168,7 +169,7 @@ describe("refresco serializado", () => {
     expect(await res.json()).toMatchObject({ code: "session_expired" });
     expect(res.headers.get("x-kotaro-session")).toBe("ended");
     expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
-    expect(t.deps.store.size()).toBe(0);
+    expect((t.deps.store as MemorySessionStore).size()).toBe(0);
   });
 
   it("un 401 que no es de autenticación (mfa_required) no refresca", async () => {
@@ -295,6 +296,22 @@ describe("IP real (ADR-002)", () => {
     const t = setup();
     await handleBff(req("/bff/terms", { headers: { "x-forwarded-for": "no-soy-ip" } }), t.deps);
     expect(t.api.received.at(-1)!.headers["x-forwarded-for"]).toBeUndefined();
+  });
+
+  it("con la API en otra red (Vercel → Railway), la IP va firmada y no en X-Forwarded-For", async () => {
+    const key = "k".repeat(40);
+    const t = setup({ apiClientIpKey: key });
+    await handleBff(req("/bff/terms", { headers: { "x-forwarded-for": "203.0.113.9" } }), t.deps);
+    const h = t.api.received.at(-1)!.headers;
+    expect(h["x-kotaro-client-ip"]).toBe("203.0.113.9");
+    expect(h["x-kotaro-bff-key"]).toBe(key);
+    expect(h["x-forwarded-for"]).toBeUndefined();
+  });
+
+  it("la clave no se manda si no hay IP de usuario", async () => {
+    const t = setup({ apiClientIpKey: "k".repeat(40), trustProxy: false });
+    await handleBff(req("/bff/terms"), t.deps);
+    expect(t.api.received.at(-1)!.headers["x-kotaro-bff-key"]).toBeUndefined();
   });
 
   it("cinco logins fallidos desde una IP bloquean esa IP y no otra", async () => {
@@ -434,7 +451,7 @@ describe("cuerpos y respuestas", () => {
     expect(res.status).toBe(204);
     expect(res.headers.get("x-kotaro-session")).toBe("ended");
     expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
-    expect(t.deps.store.size()).toBe(0);
+    expect((t.deps.store as MemorySessionStore).size()).toBe(0);
   });
 
   it("updateMe actualiza el usuario de la sesión", async () => {

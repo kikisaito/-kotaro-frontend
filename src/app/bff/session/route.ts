@@ -13,7 +13,7 @@ const OPS = { GET: "session", POST: "login", DELETE: "logout" } as const;
 async function logged(req: Request, run: (req: Request) => Promise<Response>): Promise<Response> {
   const deps = defaultDeps();
   const started = performance.now();
-  const user = lookupSession(req, deps).session?.user.id;
+  const user = (await lookupSession(req, deps)).session?.user.id;
   const res = await run(req);
   const requestId = res.headers.get("x-request-id") ?? requestIdFrom(req.headers);
   if (req.method !== "GET") {
@@ -23,7 +23,9 @@ async function logged(req: Request, run: (req: Request) => Promise<Response>): P
       method: req.method,
       status: res.status,
       duration_ms: Math.round(performance.now() - started),
-      user: user ?? (res.ok && req.method === "POST" ? lookupSession(req, deps).session?.user.id : undefined),
+      user:
+        user ??
+        (res.ok && req.method === "POST" ? (await lookupSession(req, deps)).session?.user.id : undefined),
       ip: clientContext(req.headers, deps.config.trustProxy, requestId).clientIp,
       code: res.headers.get("x-kotaro-problem") ?? undefined,
     });

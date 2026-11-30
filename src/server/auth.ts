@@ -13,7 +13,7 @@ export async function currentSession(): Promise<ServerSession | undefined> {
   const deps = defaultDeps();
   const raw = (await cookies()).get(SESSION_COOKIE)?.value;
   const sid = verifySessionCookie(raw, deps.config.sessionSecret);
-  const s = sid ? deps.store.get(sid) : undefined;
+  const s = sid ? await deps.store.get(sid) : undefined;
   return s ? { user: s.user, mfaSession: s.mfaSession } : undefined;
 }
 

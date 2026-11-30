@@ -5,7 +5,8 @@ import { STATIC_SECURITY_HEADERS } from "./src/lib/security/headers";
 // dinámico, así que el prerenderizado parcial (cacheComponents) queda apagado:
 // Next documenta que es incompatible con la CSP con nonce.
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // La imagen Docker usa el servidor standalone; Vercel empaqueta a su manera.
+  ...(process.env.VERCEL ? {} : { output: "standalone" as const }),
   poweredByHeader: false,
   reactStrictMode: true,
   productionBrowserSourceMaps: false,

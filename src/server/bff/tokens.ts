@@ -44,12 +44,12 @@ export async function freshSession(
   sid: string,
   rejectedToken?: string,
 ): Promise<Session> {
-  const quick = deps.store.get(sid);
+  const quick = await deps.store.get(sid);
   if (!quick) throw new SessionEnded("missing");
   if (!rejectedToken && quick.accessExpiresAt - deps.now() > REFRESH_MARGIN_MS) return quick;
 
   return deps.store.withLock(sid, async () => {
-    const s = deps.store.get(sid);
+    const s = await deps.store.get(sid);
     if (!s) throw new SessionEnded("missing");
     if (
       rejectedToken ? s.accessToken !== rejectedToken : s.accessExpiresAt - deps.now() > REFRESH_MARGIN_MS
@@ -88,7 +88,7 @@ export async function freshSession(
       s.accessToken = body.access_token;
       s.refreshToken = body.refresh_token;
       s.accessExpiresAt = deps.now() + body.expires_in * 1000;
-      deps.store.set(s);
+      await deps.store.set(s);
       return s;
     }
     if (res.status === 429 || res.status >= 500) {
@@ -97,7 +97,7 @@ export async function freshSession(
       throw new UpstreamUnavailable();
     }
     // 401/4xx: refresh vencido, revocado o reusado (contención del robo de sesión).
-    deps.store.delete(sid);
+    await deps.store.delete(sid);
     throw new SessionEnded("refresh_rejected");
   });
 }
