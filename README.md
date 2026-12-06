@@ -1,5 +1,7 @@
 # Kotaro · frontend
 
+![Kotaro: auditoría y hardening de APIs](docs/kotaro-preview.png)
+
 Interfaz web de [Kotaro](https://github.com/kikisaito/kotaro), la plataforma de auditoría y hardening de APIs: un
 analista registra su API, prueba que es suya, la audita y se lleva los hallazgos, el reporte y el paquete de
 protección. Un administrador ve métricas anónimas y la bitácora.
